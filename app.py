@@ -81,6 +81,21 @@ def prevent_login_form_caching(response):
         response.headers["Vary"] = "Cookie"
     return response
 
+@app.route("/login/csrf-token", methods=["GET"])
+def login_csrf_token():
+    # Return the token associated with the browser's current signed session.
+    # The login form fetches this immediately before submitting so a restored
+    # or stale page cannot post an outdated token after the session changes.
+    response = app.response_class(
+        response=__import__("json").dumps({"csrf_token": session["csrf_token"]}),
+        status=200,
+        mimetype="application/json",
+    )
+    response.headers["Cache-Control"] = "private, no-store, no-cache, must-revalidate, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+    return response
+
+
 def valid_upload_signature(upload, extension):
     """Check basic file signatures instead of trusting the browser MIME type."""
     header = upload.stream.read(16)
