@@ -83,6 +83,18 @@ def test_login_page_is_not_cacheable_and_varies_by_session_cookie(client):
     assert response.headers["Vary"] == "Cookie"
 
 
+def test_static_service_worker_and_health_requests_do_not_create_sessions(client):
+    # These requests commonly happen in parallel with the first login-page
+    # response. They must not emit a competing Flask session cookie.
+    for path in ("/static/css/style.css", "/service-worker.js", "/health"):
+        response = client.get(path)
+        assert response.status_code == 200
+        assert "Set-Cookie" not in response.headers
+
+    with client.session_transaction() as session:
+        assert "csrf_token" not in session
+
+
 def test_login_page_refreshes_when_restored_from_back_forward_cache(client):
     response = client.get("/login")
     assert response.status_code == 200
