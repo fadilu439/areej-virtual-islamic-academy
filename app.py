@@ -51,14 +51,14 @@ app.config.update(
 
 @app.before_request
 def csrf_guard():
-    if "csrf_token" not in session:
+    # Static assets, service worker and health probes must not create or
+    # overwrite signed session cookies while the login page loads in parallel.
+    sessionless_endpoints = {"static", "service_worker", "health"}
+    if request.endpoint not in sessionless_endpoints and "csrf_token" not in session:
         session["csrf_token"] = secrets.token_hex(32)
-    if request.method == "POST":
+    if request.method == "POST" and request.endpoint not in sessionless_endpoints:
         submitted = request.form.get("csrf_token", "")
-        if not submitted or not hmac.compare_digest(session["csrf_token"], submitted):
-            # A login form can become stale when another tab signs in/out or
-            # the browser restores an older page. Reject the POST, rotate the
-            # session, and show a fresh form instead of a confusing 403 page.
+        if not submitted or not hmac.compare_digest(session.get("csrf_token", ""), submitted):
             if request.endpoint == "login":
                 session.clear()
                 flash("Your sign-in page expired. Please enter your details again.", "warning")
@@ -73,6 +73,18 @@ def prevent_login_form_caching(response):
         response.headers["Pragma"] = "no-cache"
         response.headers["Expires"] = "0"
         response.headers["Vary"] = "Cookie"
+    return response
+
+@app.route("/login/csrf-token", methods=["GET"])
+def login_csrf_token():
+    # Return only the CSRF token associated with this browser's current session.
+    response = app.response_class(
+        response=app.json.dumps({"csrf_token": session["csrf_token"]}),
+        status=200,
+        mimetype="application/json",
+    )
+    response.headers["Cache-Control"] = "private, no-store, no-cache, must-revalidate, max-age=0"
+    response.headers["Pragma"] = "no-cache"
     return response
 
 def valid_upload_signature(upload, extension):

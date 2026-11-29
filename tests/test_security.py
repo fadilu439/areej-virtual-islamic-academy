@@ -1005,3 +1005,32 @@ def test_login_page_refreshes_when_restored_from_back_forward_cache(client):
     assert b'window.addEventListener("pageshow"' in response.data
     assert b'if (event.persisted)' in response.data
     assert b'window.location.reload()' in response.data
+
+
+def test_login_csrf_endpoint_returns_current_session_token_without_caching(client):
+    client.get("/login")
+    with client.session_transaction() as session:
+        expected = session["csrf_token"]
+    response = client.get("/login/csrf-token")
+    assert response.status_code == 200
+    assert response.get_json()["csrf_token"] == expected
+    assert "no-store" in response.headers["Cache-Control"]
+    assert "private" in response.headers["Cache-Control"]
+
+
+def test_static_service_worker_and_health_requests_do_not_create_sessions(client):
+    for path in ("/static/css/style.css", "/service-worker.js", "/health"):
+        response = client.get(path)
+        assert response.status_code == 200
+        assert "Set-Cookie" not in response.headers
+    with client.session_transaction() as session:
+        assert "csrf_token" not in session
+
+
+def test_login_form_refreshes_csrf_token_before_submission(client):
+    response = client.get("/login")
+    assert response.status_code == 200
+    assert b"/login/csrf-token" in response.data
+    assert b'credentials: "same-origin"' in response.data
+    assert b'cache: "no-store"' in response.data
+    assert b'HTMLFormElement.prototype.submit.call(form)' in response.data
