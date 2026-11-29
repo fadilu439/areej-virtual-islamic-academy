@@ -87,7 +87,7 @@ def login_csrf_token():
     # The login form fetches this immediately before submitting so a restored
     # or stale page cannot post an outdated token after the session changes.
     response = app.response_class(
-        response=__import__("json").dumps({"csrf_token": session["csrf_token"]}),
+        response=app.json.dumps({"csrf_token": session["csrf_token"]}),
         status=200,
         mimetype="application/json",
     )
