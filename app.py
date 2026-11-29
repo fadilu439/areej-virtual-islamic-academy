@@ -51,11 +51,17 @@ app.config.update(
 
 @app.before_request
 def csrf_guard():
-    if "csrf_token" not in session:
+    # Static assets, the service worker and the health probe do not render
+    # forms and must not create or modify a session. In particular, browsers
+    # fetch CSS/JS concurrently with the first /login response; creating a
+    # CSRF session cookie on those parallel requests can overwrite the login
+    # page's cookie with a different token and cause intermittent CSRF expiry.
+    sessionless_endpoints = {"static", "service_worker", "health"}
+    if request.endpoint not in sessionless_endpoints and "csrf_token" not in session:
         session["csrf_token"] = secrets.token_hex(32)
-    if request.method == "POST":
+    if request.method == "POST" and request.endpoint not in sessionless_endpoints:
         submitted = request.form.get("csrf_token", "")
-        if not submitted or not hmac.compare_digest(session["csrf_token"], submitted):
+        if not submitted or not hmac.compare_digest(session.get("csrf_token", ""), submitted):
             # A login form can become stale when another tab signs in/out or
             # the browser restores an older page. Reject the POST, rotate the
             # session, and show a fresh form instead of a confusing 403 page.
