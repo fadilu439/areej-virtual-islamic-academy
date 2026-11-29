@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sign In | Areej Academy</title><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="{{ url_for('static',filename='css/style.css') }}"></head>
 <body class="login-body"><main class="login-layout"><section class="login-art"><a class="brand" href="{{ url_for('login') }}"><span class="logo">A</span><span><b>Areej Academy</b><small>Virtual Islamic Academy</small></span></a><div class="pitch"><small>LEARN · GROW · EXCEL</small><h1>Your journey to knowledge starts here.</h1><p>Access your academic portal and stay connected with Areej Academy.</p><p>✓ One secure sign-in</p><p>✓ A portal designed for your role</p><p>✓ Your academy activities in one place</p></div><small>© 2026 Areej Academy</small></section><section class="login-side"><div class="login-box"><span class="eyebrow">WELCOME BACK</span><h2>Sign in to your account</h2><p class="muted">Enter your username and password to continue.</p>{% with msgs=get_flashed_messages(with_categories=true) %}{% for category,msg in msgs %}<div class="flash {{ category }}">{{ msg }}</div>{% endfor %}{% endwith %}
-<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label for="username">Username</label><input id="username" name="username" autocomplete="username" placeholder="Enter your username" required autofocus><label for="password">Password</label><div class="password"><input id="password" type="password" name="password" autocomplete="current-password" placeholder="Enter your password" required><button type="button" id="togglePassword">Show</button></div><button class="btn primary full" type="submit">Sign In →</button></form><a class="back-home" href="{{ url_for('index') }}">← Back to Home Page</a></div></section></main><script>
+<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label for="username">Username</label><input id="username" name="username" autocomplete="username" placeholder="Enter your username" required autofocus><label for="password">Password</label><div class="password"><input id="password" type="password" name="password" autocomplete="current-password" placeholder="Enter your password" required><button type="button" id="togglePassword">Show</button></div><button class="btn primary full" type="submit">Sign In →</button><p id="login-csrf-status" class="muted" role="status" aria-live="polite"></p></form><a class="back-home" href="{{ url_for('index') }}">← Back to Home Page</a></div></section></main><script>
 /* Browsers may restore an old login form from the back/forward cache.
    Fetch a fresh form and CSRF token before the user can submit that stale page. */
 window.addEventListener("pageshow", function (event) {
@@ -8,4 +8,37 @@ window.addEventListener("pageshow", function (event) {
     window.location.reload();
   }
 });
+</script><script>
+/* Refresh the token from the current browser session immediately before login.
+   This keeps stale tabs/forms from submitting a token that no longer matches
+   the session cookie, without disabling server-side CSRF validation. */
+(function () {
+  const form = document.querySelector(".login-box form");
+  if (!form) return;
+  const status = document.getElementById("login-csrf-status");
+  const submitButton = form.querySelector('button[type="submit"]');
+  form.addEventListener("submit", async function (event) {
+    if (form.dataset.csrfReady === "true") return;
+    event.preventDefault();
+    if (submitButton) submitButton.disabled = true;
+    if (status) status.textContent = "";
+    try {
+      const response = await fetch("{{ url_for('login_csrf_token') }}", {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { "Accept": "application/json" }
+      });
+      if (!response.ok) throw new Error("Token refresh failed");
+      const data = await response.json();
+      if (!data.csrf_token) throw new Error("Token missing");
+      form.querySelector('input[name="csrf_token"]').value = data.csrf_token;
+      form.dataset.csrfReady = "true";
+      HTMLFormElement.prototype.submit.call(form);
+    } catch (error) {
+      if (status) status.textContent = "Connection issue. Please try signing in again.";
+      if (submitButton) submitButton.disabled = false;
+    }
+  });
+})();
 </script><script src="{{ url_for('static',filename='js/script.js') }}"></script></body></html>
