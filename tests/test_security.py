@@ -83,6 +83,18 @@ def test_login_page_is_not_cacheable_and_varies_by_session_cookie(client):
     assert response.headers["Vary"] == "Cookie"
 
 
+def test_login_csrf_endpoint_returns_current_session_token_without_caching(client):
+    client.get("/login")
+    with client.session_transaction() as session:
+        expected = session["csrf_token"]
+
+    response = client.get("/login/csrf-token")
+    assert response.status_code == 200
+    assert response.get_json()["csrf_token"] == expected
+    assert "no-store" in response.headers["Cache-Control"]
+    assert "private" in response.headers["Cache-Control"]
+
+
 def test_static_service_worker_and_health_requests_do_not_create_sessions(client):
     # These requests commonly happen in parallel with the first login-page
     # response. They must not emit a competing Flask session cookie.
