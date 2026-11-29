@@ -113,6 +113,9 @@ def test_login_page_refreshes_when_restored_from_back_forward_cache(client):
     assert b'window.addEventListener("pageshow"' in response.data
     assert b'if (event.persisted)' in response.data
     assert b'window.location.reload()' in response.data
+    assert b"/login/csrf-token" in response.data
+    assert b'credentials: "same-origin"' in response.data
+    assert b'HTMLFormElement.prototype.submit.call(form)' in response.data
 
 
 def test_successful_login_regenerates_session_and_csrf(client):
