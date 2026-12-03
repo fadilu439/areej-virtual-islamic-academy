@@ -36,23 +36,23 @@ def register_learning_routes(app, db, roles):
             (t["display_name"] for t in teachers if int(t["id"]) == selected_teacher_id),
             None,
         )
+        teacher_filter = " AND c.teacher_id=?" if selected_teacher_id is not None else ""
+        teacher_params = (selected_teacher_id,) if selected_teacher_id is not None else ()
 
         classes = conn.execute(
             """SELECT c.*, u.display_name AS teacher_name, u.profile_picture AS teacher_picture
                FROM classes c
                JOIN enrollments_academic e ON e.class_id=c.id
                LEFT JOIN users u ON u.id=c.teacher_id
-               WHERE e.student_id=? AND (? IS NULL OR c.teacher_id=?)
-               ORDER BY c.schedule,c.name""",
-            (student_id, selected_teacher_id, selected_teacher_id),
+               WHERE e.student_id=?""" + teacher_filter + " ORDER BY c.schedule,c.name",
+            (student_id, *teacher_params),
         ).fetchall()
         courses = conn.execute(
             """SELECT DISTINCT co.* FROM courses co
                JOIN classes c ON c.course_id=co.id
                JOIN enrollments_academic e ON e.class_id=c.id
-               WHERE e.student_id=? AND (? IS NULL OR c.teacher_id=?)
-               ORDER BY co.name""",
-            (student_id, selected_teacher_id, selected_teacher_id),
+               WHERE e.student_id=?""" + teacher_filter + " ORDER BY co.name",
+            (student_id, *teacher_params),
         ).fetchall()
         assignments = conn.execute(
             """SELECT a.*,c.name AS class_name,u.display_name AS teacher_name,
@@ -63,9 +63,8 @@ def register_learning_routes(app, db, roles):
                JOIN enrollments_academic e ON e.class_id=c.id
                LEFT JOIN assignment_submissions s
                  ON s.assignment_id=a.id AND s.student_id=?
-               WHERE e.student_id=? AND (? IS NULL OR c.teacher_id=?)
-               ORDER BY a.due_date,a.created_at DESC""",
-            (student_id, student_id, selected_teacher_id, selected_teacher_id),
+               WHERE e.student_id=?""" + teacher_filter + " ORDER BY a.due_date,a.created_at DESC",
+            (student_id, student_id, *teacher_params),
         ).fetchall()
         attendance = conn.execute(
             """SELECT a.*,c.name AS class_name,u.display_name AS teacher_name
@@ -73,18 +72,16 @@ def register_learning_routes(app, db, roles):
                JOIN classes c ON c.id=a.class_id
                LEFT JOIN users u ON u.id=c.teacher_id
                JOIN enrollments_academic e ON e.class_id=c.id
-               WHERE a.student_id=? AND e.student_id=?
-                 AND (? IS NULL OR c.teacher_id=?)
-               ORDER BY a.lesson_date DESC LIMIT 120""",
-            (student_id, student_id, selected_teacher_id, selected_teacher_id),
+               WHERE a.student_id=? AND e.student_id=?""" + teacher_filter
+               + " ORDER BY a.lesson_date DESC LIMIT 120",
+            (student_id, student_id, *teacher_params),
         ).fetchall()
         results = conn.execute(
             """SELECT r.*,c.name AS class_name,u.display_name AS teacher_name
                FROM results r JOIN classes c ON c.id=r.class_id
                LEFT JOIN users u ON u.id=c.teacher_id
-               WHERE r.student_id=? AND (? IS NULL OR c.teacher_id=?)
-               ORDER BY r.created_at DESC LIMIT 120""",
-            (student_id, selected_teacher_id, selected_teacher_id),
+               WHERE r.student_id=?""" + teacher_filter + " ORDER BY r.created_at DESC LIMIT 120",
+            (student_id, *teacher_params),
         ).fetchall()
         materials = conn.execute(
             """SELECT m.*,c.name AS class_name,u.display_name AS teacher_name
@@ -92,9 +89,8 @@ def register_learning_routes(app, db, roles):
                JOIN classes c ON c.id=m.class_id
                LEFT JOIN users u ON u.id=c.teacher_id
                JOIN enrollments_academic e ON e.class_id=c.id
-               WHERE e.student_id=? AND (? IS NULL OR c.teacher_id=?)
-               ORDER BY m.created_at DESC LIMIT 100""",
-            (student_id, selected_teacher_id, selected_teacher_id),
+               WHERE e.student_id=?""" + teacher_filter + " ORDER BY m.created_at DESC LIMIT 100",
+            (student_id, *teacher_params),
         ).fetchall()
         reports = conn.execute(
             """SELECT r.*,c.name AS class_name,u.display_name AS teacher_name
@@ -102,9 +98,8 @@ def register_learning_routes(app, db, roles):
                JOIN classes c ON c.id=r.class_id
                LEFT JOIN users u ON u.id=c.teacher_id
                WHERE r.student_id=? AND r.report_type='student_progress'
-                 AND r.status='approved' AND (? IS NULL OR c.teacher_id=?)
-               ORDER BY r.report_date DESC LIMIT 50""",
-            (student_id, selected_teacher_id, selected_teacher_id),
+                 AND r.status='approved'""" + teacher_filter + " ORDER BY r.report_date DESC LIMIT 50",
+            (student_id, *teacher_params),
         ).fetchall()
         return render_template(
             "student_learning.html",
