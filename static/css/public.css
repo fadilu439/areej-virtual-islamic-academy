@@ -426,3 +426,86 @@
   .news-grid article:nth-child(2){padding:12px}
   .contact-grid .contact-actions{justify-content:flex-start}
 }
+
+
+/* AREEJ: white feature strip between Hero and About, with a premium Register CTA */
+.program-summary{
+  background:#fff;
+  color:var(--navy);
+  border-top:1px solid #e8edf4;
+  border-bottom:1px solid #e8edf4;
+  box-shadow:0 10px 28px rgba(7,29,59,.07);
+  padding:19px 0;
+}
+.summary-grid article{
+  position:relative;
+  padding:5px 12px;
+  text-align:center;
+}
+.summary-grid article:not(:first-child)::before{
+  content:"";
+  position:absolute;
+  left:0;
+  top:12%;
+  height:76%;
+  width:1px;
+  background:#e5eaf1;
+}
+.summary-grid article strong{
+  color:var(--navy);
+  font-size:15px;
+  line-height:1.35;
+  font-weight:800;
+}
+.summary-grid article span{
+  color:#667085;
+  font-size:12px;
+}
+.summary-grid>a{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  min-height:46px;
+  padding:0 21px;
+  border:1px solid #c99b37;
+  border-radius:999px;
+  color:#fff;
+  background:linear-gradient(135deg,#0a2d59 0%,#1769c2 100%);
+  box-shadow:0 8px 20px rgba(7,29,59,.2),inset 0 1px 0 rgba(255,255,255,.18);
+  font-size:13px;
+  font-weight:800;
+  letter-spacing:.2px;
+  white-space:nowrap;
+  transition:transform .25s ease,box-shadow .25s ease,background .25s ease;
+}
+.summary-grid>a::after{
+  content:"→";
+  font-size:18px;
+  line-height:1;
+  color:#f0cf7c;
+}
+@media(hover:hover) and (pointer:fine){
+  .summary-grid>a:hover{
+    transform:translateY(-3px);
+    background:linear-gradient(135deg,#1769c2 0%,#0a2d59 100%);
+    box-shadow:0 13px 26px rgba(7,29,59,.25);
+  }
+}
+.summary-grid>a:focus-visible{
+  outline:3px solid #d7a83e;
+  outline-offset:4px;
+}
+@media(max-width:900px){
+  .summary-grid{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:13px}
+  .summary-grid>a{grid-column:2/4;justify-self:center}
+}
+@media(max-width:560px){
+  .program-summary{padding:16px 0}
+  .summary-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 8px}
+  .summary-grid article{padding:7px 5px}
+  .summary-grid article:nth-child(odd)::before{display:none}
+  .summary-grid article strong{font-size:14px}
+  .summary-grid article span{font-size:11px}
+  .summary-grid>a{grid-column:1/-1;justify-self:center;min-width:190px;margin-top:3px}
+}
