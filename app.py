@@ -1000,7 +1000,7 @@ def message_action(message_id):
         )
         conn.execute(
             """UPDATE messages SET body='', attachment_name='', attachment_path='',
-               attachment_type='', deleted_for_everyone=1 WHERE id=? AND sender_id=?""",
+               attachment_type='', deleted_for_everyone=TRUE WHERE id=? AND sender_id=?""",
             (message_id, current_id),
         )
         conn.commit()
