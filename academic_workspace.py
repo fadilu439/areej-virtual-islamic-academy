@@ -3,11 +3,12 @@
 Routes are registered by app.py after the database helpers and role decorator exist.
 """
 import datetime
+import io
 import math
-from flask import abort, flash, redirect, render_template, request, session, url_for
+from flask import abort, flash, redirect, render_template, request, session, url_for, send_file
 
 
-def register_academic_routes(app, db, roles):
+def register_academic_routes(app, db, roles, save_validated_upload, read_upload, material_folder):
     @app.route("/staff/reports", methods=["GET"])
     @roles("staff")
     def staff_reports():
@@ -79,19 +80,85 @@ def register_academic_routes(app, db, roles):
     @app.route("/staff/materials/create", methods=["POST"])
     @roles("staff")
     def create_learning_material():
-        conn=db()
-        class_id=request.form.get("class_id","")
-        owned=conn.execute("SELECT id FROM classes WHERE id=? AND teacher_id=?",(class_id,session["user_id"])).fetchone()
-        title=request.form.get("title","").strip()[:160]
-        resource_url=request.form.get("url","").strip()
+        conn = db()
+        class_id = request.form.get("class_id", "")
+        owned = conn.execute(
+            "SELECT id FROM classes WHERE id=? AND teacher_id=?",
+            (class_id, session["user_id"]),
+        ).fetchone()
+        title = request.form.get("title", "").strip()[:160]
+        resource_url = request.form.get("url", "").strip()
+        upload = request.files.get("material_file")
+        file_name = ""
+        file_path = ""
+
         if not owned:
             abort(403)
-        if not title or not resource_url.startswith(("https://","http://")) or len(resource_url)>1000:
+        if not title:
             abort(400)
-        conn.execute("INSERT INTO learning_materials(class_id,title,url) VALUES(?,?,?)",(class_id,title,resource_url))
+        if resource_url and (
+            not resource_url.startswith(("https://", "http://")) or len(resource_url) > 1000
+        ):
+            abort(400)
+
+        if upload and upload.filename:
+            file_path = save_validated_upload(
+                upload,
+                material_folder,
+                {"pdf", "doc", "docx", "ppt", "pptx", "xls", "xlsx", "odt", "ods", "txt"},
+            ) or ""
+            if not file_path:
+                flash("The file is not a supported document or is invalid. Please try PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX, ODT, ODS or TXT.", "error")
+                return redirect(url_for("staff_reports"))
+            from werkzeug.utils import secure_filename
+            file_name = secure_filename(upload.filename) or "learning-material"
+
+        if not file_path and not resource_url:
+            flash("Upload a document or provide a resource link.", "error")
+            return redirect(url_for("staff_reports"))
+
+        conn.execute(
+            "INSERT INTO learning_materials(class_id,title,file_name,file_path,url) VALUES(?,?,?,?,?)",
+            (class_id, title, file_name, file_path, resource_url),
+        )
         conn.commit()
-        flash("Learning resource shared with enrolled students.", "success")
+        flash("Learning handout shared with enrolled students.", "success")
         return redirect(url_for("staff_reports"))
+
+    @app.route("/materials/<int:material_id>/download")
+    @roles("admin", "staff", "student")
+    def download_learning_material(material_id):
+        conn = db()
+        material = conn.execute(
+            """SELECT m.*, c.teacher_id FROM learning_materials m
+               JOIN classes c ON c.id=m.class_id WHERE m.id=?""",
+            (material_id,),
+        ).fetchone()
+        if not material:
+            abort(404)
+
+        if session["role"] == "student":
+            permitted = conn.execute(
+                "SELECT 1 FROM enrollments_academic WHERE class_id=? AND student_id=?",
+                (material["class_id"], session["user_id"]),
+            ).fetchone()
+            if not permitted:
+                abort(403)
+        elif session["role"] == "staff" and material["teacher_id"] != session["user_id"]:
+            abort(403)
+
+        if not material["file_path"]:
+            abort(404)
+        try:
+            content = read_upload(material["file_path"], material_folder)
+        except (FileNotFoundError, ValueError):
+            abort(404)
+        return send_file(
+            io.BytesIO(content),
+            as_attachment=True,
+            download_name=material["file_name"] or "learning-material",
+            mimetype="application/octet-stream",
+        )
 
     @app.route("/staff/reports/create", methods=["POST"])
     @roles("staff")
