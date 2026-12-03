@@ -847,7 +847,15 @@ def profile_avatar(user_id):
             "SELECT 1 FROM messages WHERE (sender_id=? AND recipient_id=?) OR (sender_id=? AND recipient_id=?) LIMIT 1",
             (session["user_id"], user_id, user_id, session["user_id"]),
         ).fetchone()
-        if user_id not in permitted_ids and not has_history:
+        has_class_relationship = db().execute(
+            """SELECT 1 FROM enrollments_academic e
+               JOIN classes c ON c.id=e.class_id
+               WHERE (e.student_id=? AND c.teacher_id=?)
+                  OR (e.student_id=? AND c.teacher_id=?)
+               LIMIT 1""",
+            (session["user_id"], user_id, user_id, session["user_id"]),
+        ).fetchone()
+        if user_id not in permitted_ids and not has_history and not has_class_relationship:
             abort(403)
     row = db().execute("SELECT profile_picture, profile_visibility FROM users WHERE id=? AND is_active=TRUE", (user_id,)).fetchone()
     if not row or not row["profile_picture"]:
