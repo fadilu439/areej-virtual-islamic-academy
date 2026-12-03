@@ -263,3 +263,166 @@
 .learning-head .text-link:hover{
   color:var(--navy);
 }
+
+
+/* AREEJ: extend the clean white Learning Path card design through the remaining homepage */
+.vision-section,
+.admissions-section,
+.portals-section,
+.news-section,
+.contact-section{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  background:#fff;
+}
+.vision-section::before,
+.admissions-section::before{
+  display:none;
+  content:none;
+}
+
+/* Shared white card treatment and soft shadow */
+.vision-card,
+.mission-card,
+.admissions-copy,
+.enquiry-form,
+.portal-grid article,
+.news-grid article,
+.contact-grid>div{
+  background:#fff;
+  border:1px solid #e7ebf1;
+  border-top:3px solid #d7a83e;
+  border-radius:13px;
+  box-shadow:0 14px 34px rgba(7,29,59,.10);
+  transition:transform .3s ease,box-shadow .3s ease,border-color .3s ease;
+}
+.vision-card,
+.mission-card{
+  min-height:430px;
+  padding:25px;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
+.vision-card .section-kicker,
+.mission-card .section-kicker,
+.admissions-copy .section-kicker{
+  color:#a47b28;
+}
+.vision-card h2,
+.mission-card h2,
+.admissions-copy h2{
+  color:var(--navy);
+}
+.vision-card p,
+.mission-card p,
+.admissions-copy p{
+  color:var(--muted);
+}
+.vision-card img,
+.mission-card img{
+  border-radius:10px;
+  box-shadow:none;
+}
+
+/* Admissions copy and enquiry form share the same white card language */
+.admissions-copy{
+  padding:30px;
+  background:#fff;
+}
+.admission-process span{
+  background:#f5f8fc;
+  border:1px solid #e7ebf1;
+  color:var(--navy);
+}
+.enquiry-form{
+  padding:28px;
+  background:#fff;
+}
+.enquiry-form input,
+.enquiry-form select{
+  background:#fff;
+}
+
+/* Portal cards: clean image header, white content and matching shadow */
+.portal-grid article{
+  padding:18px;
+  overflow:hidden;
+}
+.portal-grid article img{
+  border-radius:9px;
+}
+.portal-grid article h3{
+  margin-bottom:8px;
+}
+.portal-grid article p{
+  color:var(--muted);
+}
+
+/* News cards all receive the same white surface and subtle elevation */
+.news-grid{
+  align-items:stretch;
+}
+.news-grid article{
+  min-width:0;
+  padding:20px;
+  border-radius:13px;
+}
+.news-grid article:nth-child(2){
+  padding:12px;
+  display:flex;
+  align-items:center;
+}
+.news-grid article:nth-child(2) img{
+  height:100%;
+  min-height:190px;
+  border-radius:9px;
+  object-fit:cover;
+}
+
+/* Contact area: two aligned white cards */
+.contact-grid{
+  align-items:stretch;
+}
+.contact-grid>div{
+  padding:26px;
+}
+.contact-grid>div:first-child{
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+}
+.contact-grid .contact-actions{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.contact-actions a{
+  background:#fff;
+  border-color:#e7ebf1;
+  box-shadow:0 5px 16px rgba(7,29,59,.05);
+}
+
+@media (hover:hover) and (pointer:fine){
+  .vision-card:hover,
+  .mission-card:hover,
+  .admissions-copy:hover,
+  .enquiry-form:hover,
+  .portal-grid article:hover,
+  .news-grid article:hover,
+  .contact-grid>div:hover{
+    transform:translateY(-5px);
+    box-shadow:0 20px 42px rgba(7,29,59,.14);
+    border-color:#d7a83e;
+  }
+}
+@media(max-width:900px){
+  .vision-card,.mission-card{min-height:0}
+  .news-grid article:nth-child(2) img{height:210px}
+}
+@media(max-width:560px){
+  .vision-section,.admissions-section,.portals-section,.news-section,.contact-section{padding:54px 0}
+  .vision-card,.mission-card,.admissions-copy,.enquiry-form,.portal-grid article,.news-grid article,.contact-grid>div{padding:21px}
+  .news-grid article:nth-child(2){padding:12px}
+  .contact-grid .contact-actions{justify-content:flex-start}
+}
