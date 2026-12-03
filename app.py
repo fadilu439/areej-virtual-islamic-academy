@@ -22,9 +22,11 @@ DB_PATH = Path(os.environ.get("AREEJ_DB_PATH", DATA_DIR / "areej_academy.db"))
 UPLOAD_FOLDER = DATA_DIR / "uploads" / "payment-proofs"
 MESSAGE_FOLDER = DATA_DIR / "uploads" / "messages"
 PROFILE_FOLDER = DATA_DIR / "uploads" / "profile-pictures"
+MATERIAL_FOLDER = DATA_DIR / "uploads" / "learning-materials"
 UPLOAD_FOLDER.mkdir(parents=True, exist_ok=True)
 MESSAGE_FOLDER.mkdir(parents=True, exist_ok=True)
 PROFILE_FOLDER.mkdir(parents=True, exist_ok=True)
+MATERIAL_FOLDER.mkdir(parents=True, exist_ok=True)
 app = Flask(__name__)
 
 @app.route("/service-worker.js")
@@ -103,6 +105,12 @@ def valid_upload_signature(upload, extension):
         "webm": header.startswith(b"\x1a\x45\xdf\xa3"),
         "doc": header.startswith(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"),
         "docx": header.startswith(b"PK\x03\x04"),
+        "ppt": header.startswith(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"),
+        "xls": header.startswith(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"),
+        "pptx": header.startswith(b"PK\x03\x04"),
+        "xlsx": header.startswith(b"PK\x03\x04"),
+        "odt": header.startswith(b"PK\x03\x04"),
+        "ods": header.startswith(b"PK\x03\x04"),
     }
     if extension == "txt":
         try:
@@ -124,7 +132,14 @@ def save_validated_upload(upload, folder, allowed_extensions):
     if extension not in allowed_extensions or not valid_upload_signature(upload, extension):
         return None
     stored_name = f"{secrets.token_hex(12)}_{safe_name}"
-    category = "payment-proofs" if folder == UPLOAD_FOLDER else ("profile-pictures" if folder == PROFILE_FOLDER else "messages")
+    if folder == UPLOAD_FOLDER:
+        category = "payment-proofs"
+    elif folder == PROFILE_FOLDER:
+        category = "profile-pictures"
+    elif folder == MATERIAL_FOLDER:
+        category = "learning-materials"
+    else:
+        category = "messages"
     return save_upload(upload, category, folder, stored_name)
 
 def db():
@@ -832,7 +847,15 @@ def profile_avatar(user_id):
             "SELECT 1 FROM messages WHERE (sender_id=? AND recipient_id=?) OR (sender_id=? AND recipient_id=?) LIMIT 1",
             (session["user_id"], user_id, user_id, session["user_id"]),
         ).fetchone()
-        if user_id not in permitted_ids and not has_history:
+        has_class_relationship = db().execute(
+            """SELECT 1 FROM enrollments_academic e
+               JOIN classes c ON c.id=e.class_id
+               WHERE (e.student_id=? AND c.teacher_id=?)
+                  OR (e.student_id=? AND c.teacher_id=?)
+               LIMIT 1""",
+            (session["user_id"], user_id, user_id, session["user_id"]),
+        ).fetchone()
+        if user_id not in permitted_ids and not has_history and not has_class_relationship:
             abort(403)
     row = db().execute("SELECT profile_picture, profile_visibility FROM users WHERE id=? AND is_active=TRUE", (user_id,)).fetchone()
     if not row or not row["profile_picture"]:
@@ -1605,7 +1628,7 @@ def too_many_requests(error):
 
 # Register the academic reports and assignment-review workspace.
 from academic_workspace import register_academic_routes
-register_academic_routes(app, db, roles)
+register_academic_routes(app, db, roles, save_validated_upload, read_upload, MATERIAL_FOLDER)
 
 # Register enrolled-student learning and linked-parent progress pages.
 from learning_centre import register_learning_routes

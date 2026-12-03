@@ -1,3 +1,4 @@
+import io
 import os
 import tempfile
 
@@ -1034,3 +1035,150 @@ def test_login_form_refreshes_csrf_token_before_submission(client):
     assert b'credentials: "same-origin"' in response.data
     assert b'cache: "no-store"' in response.data
     assert b'HTMLFormElement.prototype.submit.call(form)' in response.data
+
+
+
+def test_student_can_switch_between_only_their_assigned_teachers(client):
+    with app_module.app.app_context():
+        conn = app_module.db()
+        student_id = conn.execute(
+            "SELECT id FROM users WHERE username=?", ("student-test",)
+        ).fetchone()["id"]
+        first_teacher = conn.execute(
+            "INSERT INTO users(username,password_hash,role,display_name) VALUES(?,?,?,?)",
+            ("teacher-one", generate_password_hash("teacher password 123"), "staff", "Teacher One"),
+        ).lastrowid
+        second_teacher = conn.execute(
+            "INSERT INTO users(username,password_hash,role,display_name) VALUES(?,?,?,?)",
+            ("teacher-two", generate_password_hash("teacher password 123"), "staff", "Teacher Two"),
+        ).lastrowid
+        third_teacher = conn.execute(
+            "INSERT INTO users(username,password_hash,role,display_name) VALUES(?,?,?,?)",
+            ("teacher-three", generate_password_hash("teacher password 123"), "staff", "Unassigned Teacher"),
+        ).lastrowid
+        course_id = conn.execute(
+            "INSERT INTO courses(name,description) VALUES(?,?)", ("Quran", "Quran studies")
+        ).lastrowid
+        first_class = conn.execute(
+            "INSERT INTO classes(course_id,teacher_id,name) VALUES(?,?,?)",
+            (course_id, first_teacher, "Teacher One Class"),
+        ).lastrowid
+        second_class = conn.execute(
+            "INSERT INTO classes(course_id,teacher_id,name) VALUES(?,?,?)",
+            (course_id, second_teacher, "Teacher Two Class"),
+        ).lastrowid
+        conn.execute(
+            "INSERT INTO classes(course_id,teacher_id,name) VALUES(?,?,?)",
+            (course_id, third_teacher, "Unassigned Class"),
+        )
+        conn.execute(
+            "INSERT INTO enrollments_academic(student_id,class_id) VALUES(?,?)",
+            (student_id, first_class),
+        )
+        conn.execute(
+            "INSERT INTO enrollments_academic(student_id,class_id) VALUES(?,?)",
+            (student_id, second_class),
+        )
+        conn.execute(
+            "INSERT INTO assignments(class_id,title) VALUES(?,?)",
+            (first_class, "Teacher One Assignment"),
+        )
+        conn.execute(
+            "INSERT INTO assignments(class_id,title) VALUES(?,?)",
+            (second_class, "Teacher Two Assignment"),
+        )
+        conn.commit()
+
+    with client.session_transaction() as session:
+        session.update(
+            user_id=student_id,
+            username="student-test",
+            role="student",
+            csrf_token="multi-teacher-csrf",
+        )
+
+    all_teachers = client.get("/student/learning")
+    assert all_teachers.status_code == 200
+    assert b"Teacher One" in all_teachers.data
+    assert b"Teacher Two" in all_teachers.data
+    assert b"Teacher One Assignment" in all_teachers.data
+    assert b"Teacher Two Assignment" in all_teachers.data
+
+    switched_view = client.get(f"/student/learning?teacher_id={first_teacher}")
+    assert switched_view.status_code == 200
+    assert b"Teacher One Assignment" in switched_view.data
+    assert b"Teacher Two Assignment" not in switched_view.data
+
+    denied_view = client.get(f"/student/learning?teacher_id={third_teacher}")
+    assert denied_view.status_code == 403
+
+
+def test_teacher_can_upload_private_pdf_handout_and_only_enrolled_students_can_download(client):
+    with app_module.app.app_context():
+        conn = app_module.db()
+        teacher_id = conn.execute(
+            "INSERT INTO users(username,password_hash,role,display_name) VALUES(?,?,?,?)",
+            ("handout-teacher", generate_password_hash("teacher password 123"), "staff", "Handout Teacher"),
+        ).lastrowid
+        student_id = conn.execute(
+            "SELECT id FROM users WHERE username=?", ("student-test",)
+        ).fetchone()["id"]
+        class_id = conn.execute(
+            "INSERT INTO classes(teacher_id,name) VALUES(?,?)",
+            (teacher_id, "Tajweed Class"),
+        ).lastrowid
+        conn.commit()
+
+    with client.session_transaction() as session:
+        session.update(
+            user_id=teacher_id,
+            username="handout-teacher",
+            role="staff",
+            csrf_token="handout-upload-csrf",
+        )
+
+    uploaded = client.post(
+        "/staff/materials/create",
+        data={
+            "csrf_token": "handout-upload-csrf",
+            "class_id": str(class_id),
+            "title": "Tajweed Handout",
+            "material_file": (io.BytesIO(b"%PDF-1.4\\nAREEJ class handout"), "tajweed.pdf"),
+        },
+        content_type="multipart/form-data",
+    )
+    assert uploaded.status_code == 302
+
+    with app_module.app.app_context():
+        conn = app_module.db()
+        material = conn.execute(
+            "SELECT id,file_name,file_path FROM learning_materials WHERE title=?",
+            ("Tajweed Handout",),
+        ).fetchone()
+        assert material["file_name"] == "tajweed.pdf"
+        assert material["file_path"]
+
+    staff_download = client.get(f"/materials/{material['id']}/download")
+    assert staff_download.status_code == 200
+    assert staff_download.data.startswith(b"%PDF-")
+
+    with client.session_transaction() as session:
+        session.update(
+            user_id=student_id,
+            username="student-test",
+            role="student",
+            csrf_token="student-handout-csrf",
+        )
+    denied_download = client.get(f"/materials/{material['id']}/download")
+    assert denied_download.status_code == 403
+
+    with app_module.app.app_context():
+        conn = app_module.db()
+        conn.execute(
+            "INSERT INTO enrollments_academic(student_id,class_id) VALUES(?,?)",
+            (student_id, class_id),
+        )
+        conn.commit()
+    permitted_download = client.get(f"/materials/{material['id']}/download")
+    assert permitted_download.status_code == 200
+    assert permitted_download.data.startswith(b"%PDF-")

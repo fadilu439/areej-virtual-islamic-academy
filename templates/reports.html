@@ -17,13 +17,15 @@
 <button class="btn primary">Save Lesson Plan</button></form>
 {% if plans %}<div class="mini-list">{% for p in plans %}<div><strong>{{ p.topic }}</strong><span>{{ p.lesson_date }} · {{ p.objectives }}</span></div>{% endfor %}</div>{% else %}<p class="muted">No lesson plans saved yet.</p>{% endif %}
 </section>
-<section class="panel"><small>LEARNING RESOURCES</small><h2>Share Materials with Students</h2>
-<form class="course-form" method="post" action="{{ url_for('create_learning_material') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<section class="panel" id="learning-materials"><small>LEARNING RESOURCES</small><h2>Upload Handouts & Share Materials</h2>
+<p class="muted">Upload private class handouts for your enrolled students, or share an external learning link.</p>
+<form class="course-form" method="post" enctype="multipart/form-data" action="{{ url_for('create_learning_material') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 <label>Class</label><select name="class_id" required>{% for c in classes %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select>
 <label>Resource title</label><input name="title" maxlength="160" required>
-<label>Resource link (HTTPS recommended)</label><input type="url" name="url" maxlength="1000" required placeholder="https://...">
-<button class="btn primary">Share Resource</button></form>
-{% if materials %}<div class="mini-list">{% for m in materials %}<div><strong>{{ m.title }}</strong><span>{{ m.class_name }} · <a href="{{ m.url }}" target="_blank" rel="noopener">Open resource</a></span></div>{% endfor %}</div>{% else %}<p class="muted">No learning resources shared yet.</p>{% endif %}
+<label>Upload document (PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX, ODT, ODS or TXT)</label><input type="file" name="material_file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.odt,.ods,.txt">
+<label>Or resource link (optional)</label><input type="url" name="url" maxlength="1000" placeholder="https://...">
+<button class="btn primary">Publish Handout / Resource</button></form>
+{% if materials %}<div class="mini-list">{% for m in materials %}<div><strong>{{ m.title }}</strong><span>{{ m.class_name }}{% if m.file_path %} · <a href="{{ url_for('download_learning_material', material_id=m.id) }}">Download {{ m.file_name or 'handout' }}</a>{% endif %}{% if m.url %} · <a href="{{ m.url }}" target="_blank" rel="noopener">Open resource link</a>{% endif %}</span></div>{% endfor %}</div>{% else %}<p class="muted">No learning resources shared yet.</p>{% endif %}
 </section></div>
 <div class="columns">
 <section class="panel"><small>NEW REPORT</small><h2>Create an Academic Report</h2>
