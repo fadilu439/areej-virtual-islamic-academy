@@ -133,3 +133,15 @@
 .message-actions textarea,.message-actions select{max-width:100%;margin:6px 0}
 .message-actions .delete{font-size:.78rem;padding:6px 9px}
 @media(max-width:640px){.directory-links .btn{flex:1 1 100%;text-align:center}.directory-pagination{flex-wrap:wrap}}
+
+
+/* AREEJ typography: consistent academic headings across Admin, Staff, Student and Parent portals */
+h1,h2,h3,h4,h5,h6{
+  font-family:"Playfair Display",Georgia,serif;
+  font-weight:600;
+  letter-spacing:normal;
+}
+[lang="ar"]{
+  font-family:"Amiri",serif;
+  font-weight:700;
+}
