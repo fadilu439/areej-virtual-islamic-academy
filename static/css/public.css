@@ -5,9 +5,9 @@
 .programme-track article::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(115deg,rgba(255,255,255,.94),rgba(255,255,255,.82));pointer-events:none}
 .programme-track article:nth-child(1)::before{background-image:url("../images/quran-learning.jpg")}
 .programme-track article:nth-child(2)::before{background-image:url("../images/arabic-learning.jpg")}
-.programme-track article:nth-child(3)::before{background-image:url("../images/islamic-library.jpg")}
-.programme-track article:nth-child(4)::before{background-image:url("../images/online-learning.jpg")}
-.programme-track article:nth-child(5)::before{background-image:url("../images/quranic-learning.jpg")}
+.programme-track article:nth-child(3)::before{background-image:url("../images/quranic-learning.jpg")}
+.programme-track article:nth-child(4)::before{background-image:url("../images/islamic-library.jpg")}
+.programme-track article:nth-child(5)::before{background-image:url("../images/quran-learning.jpg")}
 .programme-track article:nth-child(6)::before{background-image:url("../images/children-learning.jpg")}
 .programme-track article>*{position:relative;z-index:2}
 .public-button,.nav-button,.contact-actions a,.portal-grid article,.learning-steps article,.news-grid article{transition:transform .3s ease,box-shadow .3s ease,border-color .3s ease,background-color .3s ease,color .3s ease}
