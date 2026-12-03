@@ -99,3 +99,34 @@
   .about-grid{min-height:0}
   .about-grid>article{padding:25px 22px}
 }
+
+
+/* AREEJ homepage: coordinated programme, learning path and about overlays */
+.programme-section{position:relative;isolation:isolate;overflow:hidden;color:#fff;background:radial-gradient(ellipse at 12% 18%,rgba(105,170,255,.22),transparent 34%),radial-gradient(ellipse at 88% 82%,rgba(215,168,62,.16),transparent 32%),linear-gradient(125deg,#061a35 0%,#0a2d59 52%,#103d70 100%)}
+.programme-section::before,.learning-section::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.22;background-image:linear-gradient(30deg,transparent 48%,rgba(255,255,255,.12) 49%,rgba(255,255,255,.12) 50%,transparent 51%),linear-gradient(150deg,transparent 48%,rgba(255,255,255,.08) 49%,rgba(255,255,255,.08) 50%,transparent 51%);background-size:54px 54px}
+.programme-section .section-kicker,.learning-section .section-kicker{color:#f0cf7c}
+.programme-section .programme-heading h2,.learning-section .learning-head h2{color:#fff}
+.programme-section .programme-heading p,.learning-section .learning-head p{color:rgba(255,255,255,.86)}
+.programme-section .programme-track article{background:rgba(255,255,255,.94);border:1px solid rgba(255,255,255,.45);box-shadow:0 12px 30px rgba(0,0,0,.16)}
+.programme-section .programme-track article::after{background:linear-gradient(115deg,rgba(255,255,255,.93),rgba(248,251,255,.86))}
+.programme-section .programme-track article>span{color:#a47b28}
+.programme-section .programme-track h3{color:#071d3b}
+.programme-section .programme-track p{color:#536176}
+.learning-section{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 85% 12%,rgba(105,170,255,.2),transparent 35%),radial-gradient(ellipse at 10% 90%,rgba(215,168,62,.14),transparent 34%),linear-gradient(130deg,#071d3b 0%,#0a2d59 55%,#123f70 100%)}
+.learning-section .learning-head,.learning-section .learning-steps{position:relative;z-index:1}
+.learning-steps article{min-height:265px;padding:24px 20px;border:1px solid rgba(255,255,255,.2);border-top:3px solid #d7a83e;border-radius:13px;background:rgba(255,255,255,.94);box-shadow:0 14px 34px rgba(0,0,0,.16)}
+.learning-steps article .step-icon{color:#a47b28}
+.learning-steps article small{color:#667085;font-weight:800}
+.learning-steps article h3{color:#071d3b;line-height:1.4}
+.learning-steps article p{color:#536176;font-size:14px}
+.learning-head .text-link{display:inline-flex;margin-top:8px;color:#f0cf7c;font-weight:800}
+.learning-head .text-link:hover{color:#fff}
+.about-feature{background-image:linear-gradient(90deg,rgba(5,22,47,.88) 0%,rgba(5,22,47,.72) 58%,rgba(5,22,47,.42) 100%),url("../images/children-learning.jpg");background-position:center 48%}
+.about-grid>article{background:rgba(5,22,47,.48);border:1px solid rgba(255,255,255,.3);box-shadow:0 18px 48px rgba(0,0,0,.2);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.about-grid>article .section-kicker{color:#f0cf7c}
+.about-grid>article h2{color:#fff}
+.about-grid>article p{color:rgba(255,255,255,.94)}
+.about-grid>article .text-link{color:#f0cf7c;font-weight:800}
+.about-grid>article .text-link:hover{color:#fff}
+@media(max-width:900px){.learning-steps article{min-height:230px}}
+@media(max-width:560px){.programme-section,.learning-section{padding:54px 0}.programme-section .programme-heading{margin-bottom:24px}.learning-steps article{min-height:0;padding:21px}.about-grid>article{background:rgba(5,22,47,.62)}}
