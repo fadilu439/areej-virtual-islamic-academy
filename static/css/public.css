@@ -26,3 +26,13 @@
 @media (prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* Navigation and form-control interaction feedback */
+.public-links a:not(.nav-button){position:relative}
+.public-links a:not(.nav-button)::after{content:"";position:absolute;left:0;right:0;bottom:-7px;height:2px;background:var(--gold);transform:scaleX(0);transform-origin:left;transition:transform .25s ease}
+.enquiry-form input,.enquiry-form select{transition:border-color .25s ease,box-shadow .25s ease,background-color .25s ease}
+.enquiry-form input:focus,.enquiry-form select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(23,105,194,.12)}
+@media (hover:hover) and (pointer:fine){
+ .public-links a:not(.nav-button):hover::after{transform:scaleX(1)}
+ .enquiry-form input:hover,.enquiry-form select:hover{border-color:#9db8d8}
+}
