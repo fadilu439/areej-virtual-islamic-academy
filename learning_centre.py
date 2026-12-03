@@ -18,13 +18,14 @@ def register_learning_routes(app, db, roles):
             selected_teacher_id = None
 
         teachers = conn.execute(
-            """SELECT u.id, u.display_name, u.profile_picture, u.bio,
+            """SELECT u.id, u.display_name, u.profile_picture,
+                      CASE WHEN u.profile_visibility='contacts' THEN u.bio ELSE '' END AS bio,
                       COUNT(DISTINCT c.id) AS class_count
                FROM users u
                JOIN classes c ON c.teacher_id=u.id
                JOIN enrollments_academic e ON e.class_id=c.id
                WHERE e.student_id=? AND u.role='staff' AND u.is_active=TRUE
-               GROUP BY u.id, u.display_name, u.profile_picture, u.bio
+               GROUP BY u.id, u.display_name, u.profile_picture, u.bio, u.profile_visibility
                ORDER BY u.display_name""",
             (student_id,),
         ).fetchall()
