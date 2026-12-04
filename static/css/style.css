@@ -145,3 +145,35 @@ h1,h2,h3,h4,h5,h6{
   font-family:"Amiri",serif;
   font-weight:700;
 }
+
+/* Admin dashboard refinement: preserve existing portal behaviour and improve mobile readability. */
+.admin-metrics{align-items:stretch}
+.admin-metrics article{min-width:0}
+.admin-metrics article small{display:block;letter-spacing:.7px}
+.admin-columns{align-items:stretch}
+.admin-columns>.panel{min-width:0;margin:0}
+.admin-columns .panel-head{align-items:flex-start;gap:14px}
+.admin-columns .panel-head>div{min-width:0}
+.admin-columns .panel-head h2{line-height:1.25}
+.admin-columns .panel-head p{line-height:1.55;margin:8px 0 0}
+.admin-columns .mini-list>div{min-width:0}
+.admin-columns .mini-list strong{overflow-wrap:anywhere}
+.admin-columns .mini-list span{line-height:1.5;overflow-wrap:anywhere}
+.admin-hero p{max-width:680px}
+@media(max-width:950px){
+  .admin-columns{grid-template-columns:minmax(0,1fr)}
+  .admin-columns>.panel{margin:0}
+}
+@media(max-width:600px){
+  .admin-metrics{grid-template-columns:minmax(0,1fr)}
+  .admin-metrics article{padding:16px}
+  .admin-columns{gap:2px}
+  .admin-columns .panel-head{flex-wrap:wrap}
+  .admin-columns .panel-head .btn{width:100%;justify-content:center}
+  .admin-hero{padding:22px}
+  .admin-hero h2{font-size:clamp(22px,6vw,28px);line-height:1.25;overflow-wrap:anywhere}
+  .admin-hero p{font-size:14px;line-height:1.65}
+  .admin-hero .hero-mark{right:14px;font-size:62px}
+  #accounts .panel-head{flex-wrap:wrap}
+  #accounts .pill{white-space:nowrap}
+}
