@@ -1,10 +1,13 @@
-const CACHE_NAME = "areej-static-v2";
+const CACHE_NAME = "areej-pwa-v3";
 const STATIC_ASSETS = [
   "/static/css/public.css",
   "/static/css/style.css",
+  "/static/css/pwa-install.css",
   "/static/js/public.js",
   "/static/js/script.js",
+  "/static/js/pwa-install.js",
   "/static/images/areej-app-icon.svg",
+  "/static/images/areej-app-icon.jpg",
   "/static/images/academy-logo.jpg"
 ];
 self.addEventListener("install", event => {
@@ -27,5 +30,5 @@ self.addEventListener("fetch", event => {
     })));
   }
   // HTML pages, logins, dashboards and form submissions remain network-only.
-  // This avoids caching private portal information on shared devices.
+  // Private portal information is never cached on shared devices.
 });
