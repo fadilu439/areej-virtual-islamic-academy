@@ -12,7 +12,7 @@
     button.setAttribute("aria-hidden", String(!visible));
   });
   const showIOSInstructions = () => window.alert(
-    "To install AREEJ Academy on your iPhone or iPad:\\n\\n1. Tap the Share button in Safari.\\n2. Choose “Add to Home Screen”.\\n3. Tap “Add”."
+    "To install AREEJ Academy on your iPhone or iPad:\n\n1. Tap the Share button in Safari.\n2. Choose “Add to Home Screen”.\n3. Tap “Add”."
   );
   if (isStandalone()) setVisible(false);
   else if (isIOS) setVisible(true);
