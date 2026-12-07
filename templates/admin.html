@@ -65,7 +65,7 @@
             <td>{{ c.created_at }}</td>
             <td>
               <details class="portal-details"><summary>Edit</summary><form class="course-form" method="post" action="{{ url_for('admin_update_course', course_id=c.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>Course name</label><input name="name" value="{{ c.name }}" required maxlength="120"><label>Description</label><input name="description" value="{{ c.description or '' }}" maxlength="300"><button class="btn primary" type="submit">Save</button></form></details>
-              <form method="post" action="{{ url_for('delete_course',course_id=c.id) }}" onsubmit="return confirm('Delete this course?')"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="delete" type="submit">Delete</button></form>
+              <details class="portal-details action-menu"><summary aria-label="More actions" title="More actions">⋮</summary><div class="action-menu-content"><form method="post" action="{{ url_for('delete_course',course_id=c.id) }}" onsubmit="return confirm('Delete this course?')"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="delete" type="submit">Delete</button></form></div></details>
             </td>
           </tr>
           {% endfor %}
@@ -188,9 +188,9 @@
         <option {% if e.status == 'Rejected' %}selected{% endif %}>Rejected</option>
       </select><button class="btn primary">Save Enquiry</button>
     </form></details>
-    <form method="post" action="{{ url_for('admin_delete_admission', enrollment_id=e.id) }}" onsubmit="return confirm('Permanently delete this admission enquiry? This cannot be undone.')">
+    <details class="portal-details action-menu"><summary aria-label="More actions" title="More actions">⋮</summary><div class="action-menu-content"><form method="post" action="{{ url_for('admin_delete_admission', enrollment_id=e.id) }}" onsubmit="return confirm('Permanently delete this admission enquiry? This cannot be undone.')">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="delete">Delete Enquiry</button>
-    </form>
+    </form></div></details>
   </td></tr>{% endfor %}</tbody></table></div>
   {% else %}<div class="empty compact"><p>No admission enquiries have been submitted.</p></div>{% endif %}
 
@@ -217,12 +217,12 @@
 <section class="panel" id="manage-classes"><small>ACADEMIC MANAGEMENT</small><h2>Class Management</h2>
 {% if classes %}<div class="mini-list">{% for c in classes %}<div><strong>{{ c.name }}</strong><span>{{ c.teacher_name or 'Unassigned teacher' }} · {{ c.schedule or 'Schedule not set' }}</span>
 <details class="portal-details"><summary>Edit class</summary><form class="course-form" method="post" action="{{ url_for('admin_update_class', class_id=c.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>Class name</label><input name="name" value="{{ c.name }}" required><label>Schedule</label><input name="schedule" value="{{ c.schedule or '' }}"><label>Meeting URL</label><input name="meeting_url" type="url" value="{{ c.meeting_url or '' }}"><label>Channel</label><input name="channel" value="{{ c.channel or 'General' }}"><label>Description</label><textarea name="description">{{ c.description or '' }}</textarea><button class="btn primary">Save Class</button></form></details>
-<form method="post" action="{{ url_for('admin_delete_class', class_id=c.id) }}" onsubmit="return confirm('Delete this class if it has no linked academic records?')"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="delete">Delete Class</button></form></div>{% endfor %}</div>{% else %}<div class="empty compact"><p>No classes available.</p></div>{% endif %}
+<details class="portal-details action-menu"><summary aria-label="More actions" title="More actions">⋮</summary><div class="action-menu-content"><form method="post" action="{{ url_for('admin_delete_class', class_id=c.id) }}" onsubmit="return confirm('Delete this class if it has no linked academic records?')"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="delete">Delete Class</button></form></div></details></div>{% endfor %}</div>{% else %}<div class="empty compact"><p>No classes available.</p></div>{% endif %}
 </section>
 <section class="panel" id="manage-assignments"><small>ACADEMIC MANAGEMENT</small><h2>Assignment Management</h2>
 {% if admin_assignments %}<div class="mini-list">{% for a in admin_assignments %}<div><strong>{{ a.title }}</strong><span>{{ a.class_name }} · {{ a.teacher_name or 'Unknown staff' }} · Due {{ a.due_date or 'not set' }}</span>
 <details class="portal-details"><summary>Edit assignment</summary><form class="course-form" method="post" action="{{ url_for('admin_update_assignment', assignment_id=a.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>Title</label><input name="title" value="{{ a.title }}" required><label>Instructions</label><textarea name="instructions">{{ a.instructions or '' }}</textarea><label>Due date</label><input type="date" name="due_date" value="{{ a.due_date or '' }}"><button class="btn primary">Save Assignment</button></form></details>
-<form method="post" action="{{ url_for('admin_delete_assignment', assignment_id=a.id) }}" onsubmit="return confirm('Delete this assignment only if no student has submitted it?')"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="delete">Delete Assignment</button></form></div>{% endfor %}</div>{% else %}<div class="empty compact"><p>No assignments available.</p></div>{% endif %}
+<details class="portal-details action-menu"><summary aria-label="More actions" title="More actions">⋮</summary><div class="action-menu-content"><form method="post" action="{{ url_for('admin_delete_assignment', assignment_id=a.id) }}" onsubmit="return confirm('Delete this assignment only if no student has submitted it?')"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="delete">Delete Assignment</button></form></div></details></div>{% endfor %}</div>{% else %}<div class="empty compact"><p>No assignments available.</p></div>{% endif %}
 </section></div>
 
 <section class="panel message-launch" id="messages">
