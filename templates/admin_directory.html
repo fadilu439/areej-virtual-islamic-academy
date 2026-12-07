@@ -13,19 +13,34 @@
     <div class="table-wrap"><table><thead><tr>{% if kind == 'courses' %}<th>Course</th><th>Description</th><th>Created</th>{% else %}<th>Name</th><th>Username</th><th>Status</th><th>Action</th>{% endif %}</tr></thead><tbody>
     {% for row in rows %}<tr>
       {% if kind == 'courses' %}<td><strong>{{ row.name }}</strong></td><td>{{ row.description or 'No description' }}</td><td>{{ row.created_at }}</td>
-      {% else %}<td><strong>{{ row.display_name }}</strong></td><td>@{{ row.username }}</td><td>{{ 'Active' if row.is_active else 'Deactivated' }}</td><td>
-        <details class="portal-details"><summary>Edit account</summary>
-          <form class="course-form" method="post" action="{{ url_for('admin_update_account', user_id=row.id) }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <label>Full name</label><input name="display_name" value="{{ row.display_name }}" maxlength="100" required>
-            <label>Username</label><input name="username" value="{{ row.username }}" maxlength="60" required>
-            <label>New password (leave blank to keep current)</label><input name="new_password" type="password" minlength="8" autocomplete="new-password">
-            <button class="btn primary" type="submit">Save Changes</button>
-          </form>
+      {% else %}<td><strong>{{ row.display_name }}</strong><small class="muted">{{ row.role|title }}</small></td><td>@{{ row.username }}</td><td>{{ 'Active' if row.is_active else 'Deactivated' }}</td><td>
+        <details class="portal-details action-menu">
+          <summary aria-label="More member actions" title="More actions">⋮</summary>
+          <div class="action-menu-content">
+            <details class="portal-details"><summary>Edit member profile</summary>
+              <form class="course-form" method="post" action="{{ url_for('admin_update_account', user_id=row.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <label>Full name</label><input name="display_name" value="{{ row.display_name }}" maxlength="120" required>
+                <label>Username</label><input name="username" value="{{ row.username }}" maxlength="60" required>
+                <label>Age</label><input name="age" type="number" min="3" max="100" value="{{ row.age or '' }}">
+                <label>Date of birth</label><input name="date_of_birth" type="date" value="{{ row.date_of_birth or '' }}">
+                <label>Gender</label><select name="gender"><option value="">Not specified</option>{% for g in ['Male','Female','Other'] %}<option value="{{ g }}" {% if row.gender == g %}selected{% endif %}>{{ g }}</option>{% endfor %}</select>
+                <label>Country</label><input name="country" value="{{ row.country or '' }}" maxlength="100">
+                <label>State / Region</label><input name="state" value="{{ row.state or '' }}" maxlength="100">
+                <label>Phone</label><input name="phone" value="{{ row.phone or '' }}" maxlength="40">
+                <label>Email</label><input name="email" type="email" value="{{ row.email or '' }}" maxlength="160">
+                <label>Parent / Guardian</label><input name="guardian_name" value="{{ row.guardian_name or '' }}" maxlength="120">
+                <label>Programme</label><input name="programme" value="{{ row.programme or '' }}" maxlength="120">
+                <label>Bio / Notes</label><textarea name="bio" rows="3" maxlength="240">{{ row.bio or '' }}</textarea>
+                <label>New password (leave blank to keep current)</label><input name="new_password" type="password" minlength="8" autocomplete="new-password">
+                <button class="btn primary" type="submit">Save All Changes</button>
+              </form>
+            </details>
+            <form method="post" action="{{ url_for('admin_toggle_account', user_id=row.id) }}" onsubmit="return confirm('{{ 'Restore' if not row.is_active else 'Deactivate' }} this account? Existing records will be preserved.')">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn small" type="submit">{{ 'Restore account' if not row.is_active else 'Deactivate account' }}</button>
+            </form>
+          </div>
         </details>
-        <form method="post" action="{{ url_for('admin_toggle_account', user_id=row.id) }}" onsubmit="return confirm('{{ 'Restore' if not row.is_active else 'Deactivate' }} this account? Existing records will be preserved.')">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn small" type="submit">{{ 'Restore' if not row.is_active else 'Deactivate' }}</button>
-        </form>
       </td>{% endif %}
     </tr>{% endfor %}
     </tbody></table></div>
