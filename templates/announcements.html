@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Announcements | Areej Academy{% endblock %}
+{% block heading %}Academy Announcements{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="panel-head"><div><small>ACADEMY COMMUNITY</small><h2>All Announcements</h2><p class="muted">Important updates published by the academy management team.</p></div></div>
+  {% if items %}
+    <div class="announcement-list">
+      {% for item in items %}
+      <article class="announcement-item"><div><h3>{{ item.title }}</h3><p>{{ item.body }}</p><small class="muted">{{ item.created_at }}</small></div>
+        {% if current_user.role in ['admin','staff'] %}
+        <details class="portal-details action-menu"><summary aria-label="Announcement actions">⋮</summary><div class="action-menu-content">
+          <form method="post" action="{{ url_for('manage_announcement') }}" onsubmit="return confirm('Remove this announcement for all users?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="delete"><input type="hidden" name="announcement_id" value="{{ item.id }}"><button class="btn small" type="submit">Delete announcement</button>
+          </form>
+        </div></details>
+        {% endif %}
+      </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty compact"><h3>No announcements yet</h3><p>New academy notices will appear here.</p></div>
+  {% endif %}
+</section>
+{% endblock %}
