@@ -1656,6 +1656,15 @@ def admin_link_student():
         conn.commit(); flash("Student enrolled in class.", "success")
     return redirect(url_for("admin_dashboard", _anchor="admissions"))
 
+@app.route("/announcements")
+@roles("admin", "staff", "student", "parent")
+def announcements_page():
+    items = db().execute(
+        "SELECT id,title,body,created_at FROM announcements WHERE audience='all' ORDER BY id DESC"
+    ).fetchall()
+    return render_template("announcements.html", items=items)
+
+
 @app.route("/announcements/manage", methods=["POST"])
 @roles("admin", "staff")
 def manage_announcement():
