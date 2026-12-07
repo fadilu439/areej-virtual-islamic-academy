@@ -207,7 +207,8 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="link_teacher">
       <h3>Assign Teacher to Student</h3><label>Teacher</label><select name="teacher_id" required><option value="">Choose teacher</option>{% for t in staff_accounts %}<option value="{{ t.id }}">{{ t.display_name }}</option>{% endfor %}</select>
       <label>Student</label><select name="student_id" required><option value="">Choose student</option>{% for s in students %}<option value="{{ s.id }}">{{ s.display_name }}</option>{% endfor %}</select>
-      <label>Class</label><select name="class_id" required><option value="">Choose class</option>{% for cl in classes %}<option value="{{ cl.id }}">{{ cl.name }}{% if cl.teacher_name %} — {{ cl.teacher_name }}{% endif %}</option>{% endfor %}</select>
+      <label>Existing class (optional)</label><select name="class_id"><option value="">Create a new class automatically</option>{% for cl in classes %}<option value="{{ cl.id }}">{{ cl.name }}{% if cl.teacher_name %} — {{ cl.teacher_name }}{% endif %}</option>{% endfor %}</select>
+      <label>New class name (optional)</label><input name="class_name" maxlength="120" placeholder="Leave blank to generate a class name">
       <button class="btn primary" type="submit">Link Student & Teacher</button>
     </form>
   </div>
