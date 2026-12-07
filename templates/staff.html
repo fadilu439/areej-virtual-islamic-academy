@@ -31,14 +31,20 @@
   <section class="panel" id="students">
     <small>LEARNERS</small>
     <h2>Student Overview</h2>
+    <form class="course-form directory-search" method="get" action="{{ url_for('staff_dashboard') }}" role="search">
+      <label for="staffStudentSearch">Search your assigned students</label>
+      <input id="staffStudentSearch" name="q" type="search" value="{{ student_query or '' }}" placeholder="Search student name or username">
+      <button class="btn primary" type="submit">Search</button>
+      {% if student_query %}<a class="btn" href="{{ url_for('staff_dashboard', _anchor='students') }}">Clear</a>{% endif %}
+    </form>
     {% if students %}
     <div class="mini-list">
       {% for student in students %}
-      <div><strong>{{ student.display_name }}</strong><span>Enrolled in one of your classes</span></div>
+      <div><strong>{{ student.display_name }}</strong><span>@{{ student.username }} · Assigned student</span></div>
       {% endfor %}
     </div>
     {% else %}
-    <div class="empty compact"><h3>No enrolled students yet</h3><p>Students will appear here after the administrator enrols them in your classes.</p></div>
+    <div class="empty compact"><h3>No matching assigned students</h3><p>Only students enrolled in your classes appear here.</p></div>
     {% endif %}
   </section>
 </div>
