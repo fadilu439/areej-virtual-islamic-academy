@@ -1110,15 +1110,17 @@ def staff_dashboard():
     conn=db(); messages=conn.execute("SELECT m.*, u.display_name AS sender_name, u.role AS sender_role, r.display_name AS recipient_name FROM messages m JOIN users u ON u.id=m.sender_id JOIN users r ON r.id=m.recipient_id WHERE m.recipient_id=? OR m.sender_id=? ORDER BY m.created_at ASC LIMIT 50", (session["user_id"], session["user_id"])).fetchall()
     classes = conn.execute("SELECT * FROM classes WHERE teacher_id=? ORDER BY id DESC", (session["user_id"],)).fetchall()
     courses = conn.execute("SELECT * FROM courses ORDER BY name").fetchall()
-    students = conn.execute(
-        """SELECT DISTINCT u.id, u.display_name
-           FROM users u
-           JOIN enrollments_academic ea ON ea.student_id=u.id
+    student_query = request.args.get("q", "").strip()[:100]
+    student_sql = """SELECT DISTINCT u.id,u.display_name,u.username
+           FROM users u JOIN enrollments_academic ea ON ea.student_id=u.id
            JOIN classes cl ON cl.id=ea.class_id
-           WHERE u.role='student' AND cl.teacher_id=?
-           ORDER BY u.display_name""",
-        (session["user_id"],),
-    ).fetchall()
+           WHERE u.role='student' AND u.is_active=TRUE AND cl.teacher_id=?"""
+    student_params = [session["user_id"]]
+    if student_query:
+        student_sql += " AND (LOWER(u.display_name) LIKE ? OR LOWER(u.username) LIKE ?)"
+        student_params.extend([f"%{student_query.casefold()}%", f"%{student_query.casefold()}%"])
+    student_sql += " ORDER BY u.display_name"
+    students = conn.execute(student_sql, student_params).fetchall()
     assignments = conn.execute("SELECT a.*, cl.name AS class_name FROM assignments a JOIN classes cl ON cl.id=a.class_id WHERE cl.teacher_id=? ORDER BY a.created_at DESC", (session["user_id"],)).fetchall()
     attendance_summary = conn.execute(
         """SELECT COUNT(*) AS total,
@@ -1134,7 +1136,7 @@ def staff_dashboard():
         assignments=assignments, portal_messages=messages,
         class_count=len(classes), student_count=len(students),
         attendance_rate=attendance_rate, assignment_count=len(assignments),
-        recipients=portal_contacts(conn, "staff")
+        recipients=portal_contacts(conn, "staff"), student_query=student_query
     )
 
 @app.route("/admin/directory/<string:kind>")
