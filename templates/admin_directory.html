@@ -18,7 +18,7 @@
           <summary aria-label="More member actions" title="More actions">⋮</summary>
           <div class="action-menu-content">
             <details class="portal-details"><summary>Edit member profile</summary>
-              <form class="course-form" method="post" action="{{ url_for('admin_update_account', user_id=row.id) }}">
+              <form class="course-form" method="post" enctype="multipart/form-data" action="{{ url_for('admin_update_account', user_id=row.id) }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                 <label>Full name</label><input name="display_name" value="{{ row.display_name }}" maxlength="120" required>
                 <label>Username</label><input name="username" value="{{ row.username }}" maxlength="60" required>
@@ -32,6 +32,9 @@
                 <label>Parent / Guardian</label><input name="guardian_name" value="{{ row.guardian_name or '' }}" maxlength="120">
                 <label>Programme</label><input name="programme" value="{{ row.programme or '' }}" maxlength="120">
                 <label>Bio / Notes</label><textarea name="bio" rows="3" maxlength="240">{{ row.bio or '' }}</textarea>
+                <label>Profile picture (optional)</label><input name="profile_picture" type="file" accept="image/jpeg,image/png,image/webp">
+                <label>Profile visibility</label><select name="profile_visibility"><option value="contacts">Contacts</option><option value="private">Private</option></select>
+                <label><input type="checkbox" name="show_location" {% if row.show_location %}checked{% endif %}> Show location on profile</label>
                 <label>New password (leave blank to keep current)</label><input name="new_password" type="password" minlength="8" autocomplete="new-password">
                 <button class="btn primary" type="submit">Save All Changes</button>
               </form>
