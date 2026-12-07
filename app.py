@@ -1299,6 +1299,11 @@ def admin_update_account(user_id):
             age = -1
     dob = request.form.get("date_of_birth", "").strip() or None
     gender = request.form.get("gender", "").strip()
+    profile_visibility = request.form.get("profile_visibility", "contacts").strip()
+    show_location = request.form.get("show_location") == "on"
+    profile_upload = request.files.get("profile_picture")
+    if profile_visibility not in {"contacts", "private"}:
+        abort(400)
     if not display_name or not username:
         flash("Name and username are required.", "error")
     elif age == -1 or (age is not None and not 3 <= age <= 100):
@@ -1321,7 +1326,14 @@ def admin_update_account(user_id):
             request.form.get("bio", "").strip()[:240], user_id
         )
         conn.execute("""UPDATE users SET display_name=?,username=?,age=?,date_of_birth=?,gender=?,
-            country=?,state=?,phone=?,email=?,guardian_name=?,programme=?,bio=? WHERE id=?""", fields)
+            country=?,state=?,phone=?,email=?,guardian_name=?,programme=?,bio=?,
+            profile_visibility=?,show_location=? WHERE id=?""", fields[:-1] + (profile_visibility, show_location, user_id))
+        if profile_upload and profile_upload.filename:
+            picture_path = save_validated_upload(profile_upload, PROFILE_FOLDER, {"jpg", "jpeg", "png", "webp"})
+            if not picture_path:
+                flash("Upload a valid JPG, PNG or WebP profile picture no larger than 5 MB.", "error")
+                return redirect(url_for("admin_directory", kind=account["role"]))
+            conn.execute("UPDATE users SET profile_picture=? WHERE id=?", (picture_path, user_id))
         if new_password:
             conn.execute("UPDATE users SET password_hash=? WHERE id=?", (generate_password_hash(new_password), user_id))
         conn.commit()
