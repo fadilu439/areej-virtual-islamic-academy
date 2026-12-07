@@ -1640,15 +1640,26 @@ def admin_link_student():
         teacher_id = request.form.get("teacher_id", type=int)
         student_id = request.form.get("student_id", type=int)
         class_id = request.form.get("class_id", type=int)
-        teacher = conn.execute("SELECT id FROM users WHERE id=? AND role='staff' AND is_active=TRUE", (teacher_id,)).fetchone()
-        student = conn.execute("SELECT id FROM users WHERE id=? AND role='student' AND is_active=TRUE", (student_id,)).fetchone()
-        class_row = conn.execute("SELECT id,teacher_id FROM classes WHERE id=?", (class_id,)).fetchone()
-        if not teacher or not student or not class_row:
+        teacher = conn.execute("SELECT id,display_name FROM users WHERE id=? AND role='staff' AND is_active=TRUE", (teacher_id,)).fetchone()
+        student = conn.execute("SELECT id,display_name FROM users WHERE id=? AND role='student' AND is_active=TRUE", (student_id,)).fetchone()
+        if not teacher or not student:
             abort(400)
-        conn.execute("UPDATE classes SET teacher_id=? WHERE id=?", (teacher_id, class_id))
+        if class_id:
+            class_row = conn.execute("SELECT id FROM classes WHERE id=?", (class_id,)).fetchone()
+            if not class_row:
+                abort(400)
+            conn.execute("UPDATE classes SET teacher_id=? WHERE id=?", (teacher_id, class_id))
+        else:
+            class_name = request.form.get("class_name", "").strip()[:120]
+            if not class_name:
+                class_name = f"{student['display_name']} — {teacher['display_name']}"
+            class_id = conn.execute(
+                "INSERT INTO classes(teacher_id,name,description,channel) VALUES(?,?,?,'General')",
+                (teacher_id, class_name, "Class created by an administrator when linking a student to a teacher."),
+            ).lastrowid
         conn.execute("INSERT OR IGNORE INTO enrollments_academic(student_id,class_id) VALUES(?,?)", (student_id, class_id))
         conn.commit()
-        flash("Student linked to the selected teacher and class.", "success")
+        flash("Student linked to the selected teacher. The class assignment is saved.", "success")
     elif action == "approve_enrollment":
         conn.execute("UPDATE enrollments SET status=? WHERE id=?", (request.form.get("status","Approved"), request.form.get("enrollment_id")))
         conn.commit(); flash("Admission status updated.", "success")
