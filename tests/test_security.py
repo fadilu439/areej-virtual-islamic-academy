@@ -1182,3 +1182,99 @@ def test_teacher_can_upload_private_pdf_handout_and_only_enrolled_students_can_d
     permitted_download = client.get(f"/materials/{material['id']}/download")
     assert permitted_download.status_code == 200
     assert permitted_download.data.startswith(b"%PDF-")
+
+
+def test_admin_can_link_parent_to_existing_student(client):
+    with app_module.app.app_context():
+        conn = app_module.db()
+        parent_id = conn.execute(
+            "INSERT INTO users(username,password_hash,role,display_name) VALUES(?,?,?,?)",
+            ("parent-link-test", generate_password_hash("parent password 123"), "parent", "Test Parent"),
+        ).lastrowid
+        student_id = conn.execute("SELECT id FROM users WHERE username='student-test'").fetchone()["id"]
+        conn.commit()
+    with client.session_transaction() as session:
+        session.update(user_id=1, username="admin-test", role="admin", csrf_token="link-csrf")
+    response = client.post("/admin/link", data={
+        "csrf_token": "link-csrf", "action": "link_parent",
+        "parent_id": str(parent_id), "student_id": str(student_id),
+    })
+    assert response.status_code == 302
+    with app_module.app.app_context():
+        link = app_module.db().execute(
+            "SELECT 1 FROM parent_links WHERE parent_id=? AND student_id=?",
+            (parent_id, student_id),
+        ).fetchone()
+        assert link is not None
+
+
+def test_admin_can_link_student_to_teacher_through_class(client):
+    with app_module.app.app_context():
+        conn = app_module.db()
+        teacher_id = conn.execute(
+            "INSERT INTO users(username,password_hash,role,display_name) VALUES(?,?,?,?)",
+            ("link-teacher", generate_password_hash("teacher password 123"), "staff", "Link Teacher"),
+        ).lastrowid
+        student_id = conn.execute("SELECT id FROM users WHERE username='student-test'").fetchone()["id"]
+        class_id = conn.execute("INSERT INTO classes(name) VALUES(?)", ("Linked Class",)).lastrowid
+        conn.commit()
+    with client.session_transaction() as session:
+        session.update(user_id=1, username="admin-test", role="admin", csrf_token="teacher-link-csrf")
+    response = client.post("/admin/link", data={
+        "csrf_token": "teacher-link-csrf", "action": "link_teacher",
+        "teacher_id": str(teacher_id), "student_id": str(student_id), "class_id": str(class_id),
+    })
+    assert response.status_code == 302
+    with app_module.app.app_context():
+        conn = app_module.db()
+        assert conn.execute("SELECT teacher_id FROM classes WHERE id=?", (class_id,)).fetchone()["teacher_id"] == teacher_id
+        assert conn.execute(
+            "SELECT 1 FROM enrollments_academic WHERE student_id=? AND class_id=?",
+            (student_id, class_id),
+        ).fetchone() is not None
+
+
+def test_admin_can_update_full_member_profile(client):
+    with client.session_transaction() as session:
+        session.update(user_id=1, username="admin-test", role="admin", csrf_token="profile-edit-csrf")
+    response = client.post("/admin/accounts/2/update", data={
+        "csrf_token": "profile-edit-csrf", "display_name": "Updated Student",
+        "username": "student-updated", "age": "12", "date_of_birth": "2014-01-01",
+        "gender": "Female", "country": "Nigeria", "state": "Kano",
+        "phone": "08000000000", "email": "student@example.test",
+        "guardian_name": "Guardian Name", "programme": "Arabic Language",
+        "bio": "Updated profile",
+    })
+    assert response.status_code == 302
+    with app_module.app.app_context():
+        row = app_module.db().execute(
+            "SELECT display_name,username,age,country,state,phone,email,guardian_name,programme,bio FROM users WHERE id=2"
+        ).fetchone()
+        assert row["display_name"] == "Updated Student"
+        assert row["username"] == "student-updated"
+        assert row["age"] == 12
+        assert row["country"] == "Nigeria"
+        assert row["programme"] == "Arabic Language"
+
+
+def test_staff_can_publish_announcements_visible_to_students(client):
+    with client.session_transaction() as session:
+        session.update(user_id=3, username="staff-test", role="staff", csrf_token="announcement-csrf")
+    with app_module.app.app_context():
+        conn = app_module.db()
+        conn.execute(
+            "INSERT INTO users(username,password_hash,role,display_name) VALUES(?,?,?,?)",
+            ("staff-test", generate_password_hash("staff password 123"), "staff", "Test Staff"),
+        )
+        conn.commit()
+    response = client.post("/announcements/manage", data={
+        "csrf_token": "announcement-csrf", "action": "create",
+        "title": "School Notice", "body": "The next assessment timetable is available.",
+    })
+    assert response.status_code == 302
+    with client.session_transaction() as session:
+        session.update(user_id=2, username="student-test", role="student", csrf_token="student-announcement-csrf")
+    page = client.get("/announcements")
+    assert page.status_code == 200
+    assert b"School Notice" in page.data
+    assert b"The next assessment timetable is available." in page.data
