@@ -1172,7 +1172,8 @@ def admin_directory(kind):
         total = conn.execute("SELECT COUNT(*) AS n FROM users" + where, params).fetchone()["n"]
         pages = max(1, math.ceil(total / per_page))
         page = min(page, pages)
-        rows = conn.execute("SELECT id, username, display_name, role, is_active FROM users" + where +
+        rows = conn.execute("""SELECT id,username,display_name,role,is_active,age,date_of_birth,gender,
+            country,state,phone,email,guardian_name,programme,bio FROM users""" + where +
             " ORDER BY display_name LIMIT ? OFFSET ?", params + [per_page, (page - 1) * per_page]).fetchall()
     return render_template("admin_directory.html", kind=kind, rows=rows, total=total,
         page=page, pages=pages, per_page=per_page, query=query, status=status)
