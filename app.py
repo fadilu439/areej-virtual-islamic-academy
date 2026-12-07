@@ -1332,7 +1332,7 @@ def admin_update_account(user_id):
             picture_path = save_validated_upload(profile_upload, PROFILE_FOLDER, {"jpg", "jpeg", "png", "webp"})
             if not picture_path:
                 flash("Upload a valid JPG, PNG or WebP profile picture no larger than 5 MB.", "error")
-                return redirect(url_for("admin_directory", kind=account["role"]))
+                return redirect(url_for("admin_directory", kind={"student": "students", "staff": "staff", "parent": "parents"}.get(account["role"], "students")))
             conn.execute("UPDATE users SET profile_picture=? WHERE id=?", (picture_path, user_id))
         if new_password:
             conn.execute("UPDATE users SET password_hash=? WHERE id=?", (generate_password_hash(new_password), user_id))
