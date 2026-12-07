@@ -203,3 +203,23 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 @media(max-width:950px){.sidebar{width:min(86vw,300px);max-width:300px;padding:22px 16px;padding-bottom:max(22px,env(safe-area-inset-bottom))}.sidebar nav{overflow-y:auto}.main{margin-left:0;width:100%;min-width:0}.topbar{position:sticky;top:0;z-index:12;min-height:72px}.menu-toggle{flex:0 0 auto;width:42px;height:42px;border-radius:10px;background:var(--sky)}.top-left{display:flex;align-items:center;gap:10px;min-width:0}.top-left>div{min-width:0}.topbar h1{overflow-wrap:anywhere}.content{width:100%}.columns{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:640px){.topbar{padding:12px 14px;gap:8px;align-items:center}.topbar h1{font-size:18px;line-height:1.2}.crumb{font-size:10px}.user{gap:7px}.user .avatar{width:34px;height:34px;flex:0 0 34px}.user-copy,.back-home{display:none}.signout-form .signout{margin:0;padding:8px 9px;border-radius:8px;background:var(--sky)}.content{padding:12px}.hero{padding:21px 18px;border-radius:14px}.hero h2{font-size:23px;line-height:1.25}.hero p{font-size:14px;max-width:100%}.hero-mark{right:15px;top:8px;font-size:62px}.section-title{font-size:21px;margin:22px 0 12px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0 18px}.metrics article{min-width:0;padding:13px;border-radius:12px}.metrics strong{font-size:23px}.metrics p{font-size:12px;line-height:1.45}.panel{padding:16px;margin:13px 0;border-radius:13px}.panel h2{font-size:21px;margin:7px 0 13px}.panel-head{flex-wrap:wrap;align-items:flex-start}.panel-head>.pill{flex:0 0 auto}.student-panel-head .btn{width:auto}.columns{gap:10px}.course-grid{grid-template-columns:minmax(0,1fr)}.course-form{gap:11px}.course-form input,.course-form select,.course-form textarea{width:100%;min-height:44px;font-size:16px}.course-form .btn{width:100%;justify-content:center}.directory-links{display:grid;grid-template-columns:minmax(0,1fr)}.directory-links .btn{width:100%}.mini-list>div,.schedule-list>div{padding:12px;overflow-wrap:anywhere}.table-wrap table{min-width:600px}.table-wrap th,.table-wrap td{padding:10px 8px}.main footer{padding:16px 12px}.main footer span{display:block;margin:4px 0 0}}
 @media(max-width:380px){.metrics{grid-template-columns:minmax(0,1fr)}.topbar h1{font-size:16px}.user .avatar{display:none}}
+
+
+/* Academy management workspace refinements */
+.directory-shortcuts{display:flex;flex-wrap:wrap;gap:12px}
+.announcement-compose,.academy-announcements{margin:18px 0}
+.announcement-list{display:grid;gap:12px}
+.announcement-item{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding:16px;border:1px solid var(--border,#e7edf5);border-radius:14px;background:var(--surface,#fff)}
+.announcement-item h3{margin:0 0 6px;color:var(--ink,#162238)}
+.announcement-item p{margin:0 0 8px;white-space:pre-wrap}
+.action-menu{position:relative;display:inline-block}
+.action-menu>summary,.message-actions-menu>summary{list-style:none;cursor:pointer;display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--border,#dce4ef);border-radius:10px;font-size:22px;font-weight:700;color:var(--ink,#162238);background:var(--surface,#fff)}
+.action-menu>summary::-webkit-details-marker,.message-actions-menu>summary::-webkit-details-marker{display:none}
+.action-menu-content{position:absolute;right:0;top:42px;z-index:30;min-width:220px;padding:12px;background:var(--surface,#fff);border:1px solid var(--border,#dce4ef);border-radius:12px;box-shadow:0 12px 34px rgba(7,29,59,.14)}
+.action-menu-content form,.action-menu-content .portal-details{margin:6px 0}
+.message-actions-menu{position:relative;margin-top:8px}
+.message-actions-menu .message-actions{display:grid;gap:8px;margin-top:8px;padding:12px;border:1px solid var(--border,#dce4ef);border-radius:12px;background:var(--surface,#fff)}
+.message-actions-menu .message-actions form,.message-actions-menu .message-actions details{margin:0}
+.directory-search{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:end;gap:10px;margin:12px 0 18px}
+.directory-search label{grid-column:1/-1}
+@media(max-width:640px){.directory-search{grid-template-columns:1fr}.directory-shortcuts{display:grid;grid-template-columns:1fr}.announcement-item{gap:10px}.action-menu-content{right:0;max-width:min(82vw,300px)}}

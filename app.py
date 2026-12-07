@@ -446,9 +446,15 @@ def context_user():
         profile = conn.execute("SELECT profile_picture FROM users WHERE id=?", (session["user_id"],)).fetchone()
         if not preferences["message_notifications"]:
             unread_count = 0
+        announcements = conn.execute(
+            "SELECT id,title,body,created_at FROM announcements WHERE audience='all' ORDER BY id DESC LIMIT 8"
+        ).fetchall()
+    else:
+        announcements = []
     return {
         "csrf_token": session.get("csrf_token", ""),
         "unread_message_count": unread_count,
+        "announcements": announcements,
         "user_preferences": preferences,
         "current_user_id": session.get("user_id"),
         "current_user": {
@@ -1104,15 +1110,17 @@ def staff_dashboard():
     conn=db(); messages=conn.execute("SELECT m.*, u.display_name AS sender_name, u.role AS sender_role, r.display_name AS recipient_name FROM messages m JOIN users u ON u.id=m.sender_id JOIN users r ON r.id=m.recipient_id WHERE m.recipient_id=? OR m.sender_id=? ORDER BY m.created_at ASC LIMIT 50", (session["user_id"], session["user_id"])).fetchall()
     classes = conn.execute("SELECT * FROM classes WHERE teacher_id=? ORDER BY id DESC", (session["user_id"],)).fetchall()
     courses = conn.execute("SELECT * FROM courses ORDER BY name").fetchall()
-    students = conn.execute(
-        """SELECT DISTINCT u.id, u.display_name
-           FROM users u
-           JOIN enrollments_academic ea ON ea.student_id=u.id
+    student_query = request.args.get("q", "").strip()[:100]
+    student_sql = """SELECT DISTINCT u.id,u.display_name,u.username
+           FROM users u JOIN enrollments_academic ea ON ea.student_id=u.id
            JOIN classes cl ON cl.id=ea.class_id
-           WHERE u.role='student' AND cl.teacher_id=?
-           ORDER BY u.display_name""",
-        (session["user_id"],),
-    ).fetchall()
+           WHERE u.role='student' AND u.is_active=TRUE AND cl.teacher_id=?"""
+    student_params = [session["user_id"]]
+    if student_query:
+        student_sql += " AND (LOWER(u.display_name) LIKE ? OR LOWER(u.username) LIKE ?)"
+        student_params.extend([f"%{student_query.casefold()}%", f"%{student_query.casefold()}%"])
+    student_sql += " ORDER BY u.display_name"
+    students = conn.execute(student_sql, student_params).fetchall()
     assignments = conn.execute("SELECT a.*, cl.name AS class_name FROM assignments a JOIN classes cl ON cl.id=a.class_id WHERE cl.teacher_id=? ORDER BY a.created_at DESC", (session["user_id"],)).fetchall()
     attendance_summary = conn.execute(
         """SELECT COUNT(*) AS total,
@@ -1128,7 +1136,7 @@ def staff_dashboard():
         assignments=assignments, portal_messages=messages,
         class_count=len(classes), student_count=len(students),
         attendance_rate=attendance_rate, assignment_count=len(assignments),
-        recipients=portal_contacts(conn, "staff")
+        recipients=portal_contacts(conn, "staff"), student_query=student_query
     )
 
 @app.route("/admin/directory/<string:kind>")
@@ -1166,7 +1174,8 @@ def admin_directory(kind):
         total = conn.execute("SELECT COUNT(*) AS n FROM users" + where, params).fetchone()["n"]
         pages = max(1, math.ceil(total / per_page))
         page = min(page, pages)
-        rows = conn.execute("SELECT id, username, display_name, role, is_active FROM users" + where +
+        rows = conn.execute("""SELECT id,username,display_name,role,is_active,age,date_of_birth,gender,
+            country,state,phone,email,guardian_name,programme,bio,profile_visibility,show_location,profile_picture FROM users""" + where +
             " ORDER BY display_name LIMIT ? OFFSET ?", params + [per_page, (page - 1) * per_page]).fetchall()
     return render_template("admin_directory.html", kind=kind, rows=rows, total=total,
         page=page, pages=pages, per_page=per_page, query=query, status=status)
@@ -1278,24 +1287,57 @@ def admin_update_account(user_id):
     account = conn.execute("SELECT * FROM users WHERE id=?", (user_id,)).fetchone()
     if not account:
         abort(404)
-    display_name = request.form.get("display_name", "").strip()
-    username = request.form.get("username", "").strip().lower()
+    display_name = request.form.get("display_name", "").strip()[:120]
+    username = request.form.get("username", "").strip().lower()[:60]
     new_password = request.form.get("new_password", "")
+    age_raw = request.form.get("age", "").strip()
+    age = None
+    if age_raw:
+        try:
+            age = int(age_raw)
+        except ValueError:
+            age = -1
+    dob = request.form.get("date_of_birth", "").strip() or None
+    gender = request.form.get("gender", "").strip()
+    profile_visibility = request.form.get("profile_visibility", "contacts").strip()
+    show_location = request.form.get("show_location") == "on"
+    profile_upload = request.files.get("profile_picture")
+    if profile_visibility not in {"contacts", "private"}:
+        abort(400)
     if not display_name or not username:
         flash("Name and username are required.", "error")
+    elif age == -1 or (age is not None and not 3 <= age <= 100):
+        flash("Enter a valid age between 3 and 100.", "error")
+    elif gender and gender not in {"Male", "Female", "Other"}:
+        flash("Choose a valid gender.", "error")
     elif new_password and len(new_password) < 8:
         flash("A new password must contain at least 8 characters.", "error")
     elif conn.execute("SELECT id FROM users WHERE username=? AND id<>?", (username, user_id)).fetchone():
         flash("That username is already in use.", "error")
     else:
+        fields = (
+            display_name, username, age, dob, gender or None,
+            request.form.get("country", "").strip()[:100],
+            request.form.get("state", "").strip()[:100],
+            request.form.get("phone", "").strip()[:40],
+            request.form.get("email", "").strip()[:160],
+            request.form.get("guardian_name", "").strip()[:120],
+            request.form.get("programme", "").strip()[:120],
+            request.form.get("bio", "").strip()[:240], user_id
+        )
+        conn.execute("""UPDATE users SET display_name=?,username=?,age=?,date_of_birth=?,gender=?,
+            country=?,state=?,phone=?,email=?,guardian_name=?,programme=?,bio=?,
+            profile_visibility=?,show_location=? WHERE id=?""", fields[:-1] + (profile_visibility, show_location, user_id))
+        if profile_upload and profile_upload.filename:
+            picture_path = save_validated_upload(profile_upload, PROFILE_FOLDER, {"jpg", "jpeg", "png", "webp"})
+            if not picture_path:
+                flash("Upload a valid JPG, PNG or WebP profile picture no larger than 5 MB.", "error")
+                return redirect(url_for("admin_directory", kind={"student": "students", "staff": "staff", "parent": "parents"}.get(account["role"], "students")))
+            conn.execute("UPDATE users SET profile_picture=? WHERE id=?", (picture_path, user_id))
         if new_password:
-            conn.execute("UPDATE users SET display_name=?, username=?, password_hash=? WHERE id=?",
-                         (display_name, username, generate_password_hash(new_password), user_id))
-        else:
-            conn.execute("UPDATE users SET display_name=?, username=? WHERE id=?",
-                         (display_name, username, user_id))
+            conn.execute("UPDATE users SET password_hash=? WHERE id=?", (generate_password_hash(new_password), user_id))
         conn.commit()
-        flash("Account details updated successfully.", "success")
+        flash("All account profile details have been updated.", "success")
         if user_id == session.get("user_id"):
             session["display_name"] = display_name
             session["username"] = username
@@ -1598,9 +1640,38 @@ def admin_delete_admission(enrollment_id):
 def admin_link_student():
     conn = db(); action = request.form.get("action")
     if action == "link_parent":
-        conn.execute("INSERT OR IGNORE INTO parent_links(parent_id,student_id) VALUES(?,?)",
-                     (request.form.get("parent_id"), request.form.get("student_id")))
-        conn.commit(); flash("Parent and student linked.", "success")
+        parent_id = request.form.get("parent_id", type=int)
+        student_id = request.form.get("student_id", type=int)
+        parent = conn.execute("SELECT id FROM users WHERE id=? AND role='parent' AND is_active=TRUE", (parent_id,)).fetchone()
+        student = conn.execute("SELECT id FROM users WHERE id=? AND role='student' AND is_active=TRUE", (student_id,)).fetchone()
+        if not parent or not student:
+            abort(400)
+        conn.execute("INSERT OR IGNORE INTO parent_links(parent_id,student_id) VALUES(?,?)", (parent_id, student_id))
+        conn.commit(); flash("Parent and student linked successfully.", "success")
+    elif action == "link_teacher":
+        teacher_id = request.form.get("teacher_id", type=int)
+        student_id = request.form.get("student_id", type=int)
+        class_id = request.form.get("class_id", type=int)
+        teacher = conn.execute("SELECT id,display_name FROM users WHERE id=? AND role='staff' AND is_active=TRUE", (teacher_id,)).fetchone()
+        student = conn.execute("SELECT id,display_name FROM users WHERE id=? AND role='student' AND is_active=TRUE", (student_id,)).fetchone()
+        if not teacher or not student:
+            abort(400)
+        if class_id:
+            class_row = conn.execute("SELECT id FROM classes WHERE id=?", (class_id,)).fetchone()
+            if not class_row:
+                abort(400)
+            conn.execute("UPDATE classes SET teacher_id=? WHERE id=?", (teacher_id, class_id))
+        else:
+            class_name = request.form.get("class_name", "").strip()[:120]
+            if not class_name:
+                class_name = f"{student['display_name']} — {teacher['display_name']}"
+            class_id = conn.execute(
+                "INSERT INTO classes(teacher_id,name,description,channel) VALUES(?,?,?,'General')",
+                (teacher_id, class_name, "Class created by an administrator when linking a student to a teacher."),
+            ).lastrowid
+        conn.execute("INSERT OR IGNORE INTO enrollments_academic(student_id,class_id) VALUES(?,?)", (student_id, class_id))
+        conn.commit()
+        flash("Student linked to the selected teacher. The class assignment is saved.", "success")
     elif action == "approve_enrollment":
         conn.execute("UPDATE enrollments SET status=? WHERE id=?", (request.form.get("status","Approved"), request.form.get("enrollment_id")))
         conn.commit(); flash("Admission status updated.", "success")
@@ -1609,6 +1680,41 @@ def admin_link_student():
                      (request.form.get("student_id"), request.form.get("class_id")))
         conn.commit(); flash("Student enrolled in class.", "success")
     return redirect(url_for("admin_dashboard", _anchor="admissions"))
+
+@app.route("/announcements")
+@roles("admin", "staff", "student", "parent")
+def announcements_page():
+    items = db().execute(
+        "SELECT id,title,body,created_at FROM announcements WHERE audience='all' ORDER BY id DESC"
+    ).fetchall()
+    return render_template("announcements.html", items=items)
+
+
+@app.route("/announcements/manage", methods=["POST"])
+@roles("admin", "staff")
+def manage_announcement():
+    conn = db()
+    action = request.form.get("action", "create")
+    if action == "create":
+        title = request.form.get("title", "").strip()[:160]
+        body = request.form.get("body", "").strip()[:5000]
+        if not title or not body:
+            flash("Enter both an announcement title and message.", "error")
+        else:
+            conn.execute("INSERT INTO announcements(title,body,audience) VALUES(?,?,'all')", (title, body))
+            conn.commit()
+            flash("Announcement published to all academy portals.", "success")
+    elif action == "delete":
+        announcement_id = request.form.get("announcement_id", type=int)
+        if not announcement_id:
+            abort(400)
+        conn.execute("DELETE FROM announcements WHERE id=?", (announcement_id,))
+        conn.commit()
+        flash("Announcement removed.", "success")
+    else:
+        abort(400)
+    return redirect(request.referrer or url_for("portal_home"))
+
 
 @app.route("/logout", methods=["POST"])
 def logout():

@@ -31,7 +31,7 @@
               {% if message.read_at %}<span class="read-ticks read" title="Read">✓✓</span>{% elif message.delivered_at %}<span class="read-ticks" title="Delivered">✓✓</span>{% else %}<span class="read-ticks" title="Sent">✓</span>{% endif %}
             {% endif %}
           </div>
-          <div class="message-actions">
+          <details class="message-actions-menu"><summary aria-label="Message actions" title="Message actions">⋮</summary><div class="message-actions">
             {% if message.sender_id == current_user_id and message.body %}
               <details class="portal-details"><summary>Edit</summary>
                 <form method="post" action="{{ url_for('message_action', message_id=message.id) }}">
@@ -55,7 +55,7 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="delete_everyone"><button class="delete" type="submit">Delete for everyone</button>
               </form>
             {% endif %}
-          </div>
+          </div></details>
         </article>
       {% else %}<div class="chat-empty"><h3>Say hello</h3><p>Your first private message to {{ contact.display_name }} will start here.</p></div>{% endfor %}
     </div>

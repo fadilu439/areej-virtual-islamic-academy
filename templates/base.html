@@ -23,9 +23,33 @@
 <a class="nav-link active" href="{{ url_for('staff_dashboard') }}">▦ &nbsp; Dashboard</a><a class="nav-link" href="{{ url_for('staff_reports') }}">▧ &nbsp; Reports & Marking</a><a class="nav-link" href="#classes">▤ &nbsp; My Classes</a><a class="nav-link" href="#students">♙ &nbsp; Students</a><a class="nav-link" href="#attendance">◷ &nbsp; Attendance</a><a class="nav-link" href="#assignments">▧ &nbsp; Assignments</a><a class="nav-link" href="{{ url_for('staff_reports') }}#learning-materials">▧ &nbsp; Learning Materials</a><a class="nav-link message-nav" href="{{ url_for('messages_inbox') }}">✉ &nbsp; Messages{% if unread_message_count %}<span class="message-badge">{{ unread_message_count }}</span>{% endif %}</a>
 {% else %}
 <a class="nav-link active" href="{{ url_for('admin_dashboard') }}">▦ &nbsp; Dashboard</a><a class="nav-link" href="{{ url_for('admin_reports') }}">▧ &nbsp; Report Review</a><a class="nav-link" href="#courses">▤ &nbsp; Courses</a><a class="nav-link" href="#students">♙ &nbsp; Students</a><a class="nav-link" href="#staff">♧ &nbsp; Staff</a><a class="nav-link" href="#parents">⌂ &nbsp; Parents</a><a class="nav-link" href="{{ url_for('finance_portal') }}">₦ &nbsp; Payments</a><a class="nav-link message-nav" href="{{ url_for('messages_inbox') }}">✉ &nbsp; Messages{% if unread_message_count %}<span class="message-badge">{{ unread_message_count }}</span>{% endif %}</a>
-{% endif %}<a class="nav-link" href="{{ url_for('help_center') }}">? &nbsp; Help Center</a><a class="nav-link settings-nav" href="{{ url_for('settings') }}">⚙ &nbsp; Settings</a></nav><div class="sidebar-bottom"><b>Need assistance?</b><p>Contact your academy administrator for account help.</p><small>● Portal system</small></div></aside>
+{% endif %}<a class="nav-link" href="{{ url_for('announcements_page') }}">▣ &nbsp; Announcements</a><a class="nav-link" href="{{ url_for('help_center') }}">? &nbsp; Help Center</a><a class="nav-link settings-nav" href="{{ url_for('settings') }}">⚙ &nbsp; Settings</a></nav><div class="sidebar-bottom"><b>Need assistance?</b><p>Contact your academy administrator for account help.</p><small>● Portal system</small></div></aside>
 <main class="main"><header class="topbar"><div class="top-left"><button id="menuToggle" class="menu-toggle" aria-label="Open menu">☰</button><div><small class="crumb">Areej Academy / {{ current_user.role|title }} Portal</small><h1>{% block heading %}Dashboard{% endblock %}</h1></div></div><div class="user">{% if current_user.profile_picture %}<img class="avatar avatar-photo" src="{{ url_for('profile_avatar', user_id=current_user_id) }}" alt="{{ current_user.display_name }} profile picture">{% else %}<span class="avatar">{{ current_user.display_name[0]|upper }}</span>{% endif %}<button class="pwa-install-button" type="button" data-pwa-install>＋ Install AREEJ App</button><span class="user-copy"><b>{{ current_user.display_name }}</b><small>{{ current_user.role|title }}</small></span><a class="back-home" href="{{ url_for('index') }}">← Back to Home Page</a><form class="signout-form" method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="signout" type="submit">Sign Out</button></form></div></header>
-<div class="content">{% with msgs=get_flashed_messages(with_categories=true) %}{% for category,msg in msgs %}<div class="flash {{ category }}">{{ msg }}</div>{% endfor %}{% endwith %}{% block content %}{% endblock %}</div>
+<div class="content">{% with msgs=get_flashed_messages(with_categories=true) %}{% for category,msg in msgs %}<div class="flash {{ category }}">{{ msg }}</div>{% endfor %}{% endwith %}
+{% if current_user.role in ['admin','staff'] %}
+<section class="panel announcement-compose">
+  <div class="panel-head"><div><small>ACADEMY-WIDE COMMUNICATION</small><h2>Publish an Announcement</h2><p class="muted">Only Admin and Staff can publish notices. All portal users can read them.</p></div></div>
+  <form class="course-form" method="post" action="{{ url_for('manage_announcement') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="create">
+    <label>Announcement title</label><input name="title" maxlength="160" required placeholder="e.g. Updated examination timetable">
+    <label>Announcement message</label><textarea name="body" rows="3" maxlength="5000" required placeholder="Write an important notice for the academy community..."></textarea>
+    <button class="btn primary" type="submit">Publish to Everyone</button>
+  </form>
+</section>
+{% endif %}
+{% if announcements %}
+<section class="panel academy-announcements">
+  <div class="panel-head"><div><small>IMPORTANT UPDATES</small><h2>Academy Announcements</h2></div><span class="pill">{{ announcements|length }} latest</span></div>
+  <div class="announcement-list">
+    {% for item in announcements %}
+    <article class="announcement-item"><div><h3>{{ item.title }}</h3><p>{{ item.body }}</p><small class="muted">{{ item.created_at }}</small></div>
+      {% if current_user.role in ['admin','staff'] %}<details class="portal-details action-menu"><summary aria-label="Announcement actions">⋮</summary><div class="action-menu-content"><form method="post" action="{{ url_for('manage_announcement') }}" onsubmit="return confirm('Remove this announcement for all users?')"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="delete"><input type="hidden" name="announcement_id" value="{{ item.id }}"><button class="btn small" type="submit">Delete announcement</button></form></div></details>{% endif %}
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% block content %}{% endblock %}</div>
 <footer>© 2026 Areej Academy <span>Virtual Islamic Academy</span></footer></main><script src="{{ url_for('static',filename='js/script.js') }}"></script>
 <script src="{{ url_for('static',filename='js/pwa-install.js') }}?v=20261206-visible-fallback" defer></script><script>
 if ("serviceWorker" in navigator) {
