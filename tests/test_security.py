@@ -1195,17 +1195,22 @@ def test_admin_can_link_parent_to_existing_student(client):
         conn.commit()
     with client.session_transaction() as session:
         session.update(user_id=1, username="admin-test", role="admin", csrf_token="link-csrf")
-    response = client.post("/admin/link", data={
+    payload = {
         "csrf_token": "link-csrf", "action": "link_parent",
         "parent_id": str(parent_id), "student_id": str(student_id),
-    })
+    }
+    response = client.post("/admin/link", data=payload)
     assert response.status_code == 302
+    # Repeating the same parent-child link must remain safe and idempotent.
+    duplicate_response = client.post("/admin/link", data=payload)
+    assert duplicate_response.status_code == 302
     with app_module.app.app_context():
-        link = app_module.db().execute(
-            "SELECT 1 FROM parent_links WHERE parent_id=? AND student_id=?",
+        conn = app_module.db()
+        links = conn.execute(
+            "SELECT COUNT(*) AS total FROM parent_links WHERE parent_id=? AND student_id=?",
             (parent_id, student_id),
         ).fetchone()
-        assert link is not None
+        assert links["total"] == 1
 
 
 def test_admin_can_link_student_to_teacher_through_class(client):
@@ -1232,6 +1237,35 @@ def test_admin_can_link_student_to_teacher_through_class(client):
             "SELECT 1 FROM enrollments_academic WHERE student_id=? AND class_id=?",
             (student_id, class_id),
         ).fetchone() is not None
+
+
+def test_admin_can_link_student_to_teacher_and_create_class_when_missing(client):
+    with app_module.app.app_context():
+        conn = app_module.db()
+        teacher_id = conn.execute(
+            "INSERT INTO users(username,password_hash,role,display_name) VALUES(?,?,?,?)",
+            ("auto-link-teacher", generate_password_hash("teacher password 123"), "staff", "Auto Link Teacher"),
+        ).lastrowid
+        student_id = conn.execute("SELECT id FROM users WHERE username='student-test'").fetchone()["id"]
+        conn.commit()
+    with client.session_transaction() as session:
+        session.update(user_id=1, username="admin-test", role="admin", csrf_token="teacher-auto-link-csrf")
+    response = client.post("/admin/link", data={
+        "csrf_token": "teacher-auto-link-csrf", "action": "link_teacher",
+        "teacher_id": str(teacher_id), "student_id": str(student_id),
+        "class_id": "", "class_name": "",
+    })
+    assert response.status_code == 302
+    with app_module.app.app_context():
+        conn = app_module.db()
+        linked_class = conn.execute(
+            "SELECT c.id, c.teacher_id FROM classes c "
+            "JOIN enrollments_academic e ON e.class_id=c.id "
+            "WHERE e.student_id=? AND c.teacher_id=?",
+            (student_id, teacher_id),
+        ).fetchone()
+        assert linked_class is not None
+        assert linked_class["teacher_id"] == teacher_id
 
 
 def test_admin_can_update_full_member_profile(client):
