@@ -1665,10 +1665,13 @@ def admin_link_student():
             class_name = request.form.get("class_name", "").strip()[:120]
             if not class_name:
                 class_name = f"{student['display_name']} — {teacher['display_name']}"
-            class_id = conn.execute(
-                "INSERT INTO classes(teacher_id,name,description,channel) VALUES(?,?,?,'General')",
+            created_class = conn.execute(
+                "INSERT INTO classes(teacher_id,name,description,channel) VALUES(?,?,?,'General') RETURNING id",
                 (teacher_id, class_name, "Class created by an administrator when linking a student to a teacher."),
-            ).lastrowid
+            ).fetchone()
+            if not created_class:
+                raise RuntimeError("The class could not be created for this student-teacher link.")
+            class_id = created_class["id"]
         conn.execute("INSERT OR IGNORE INTO enrollments_academic(student_id,class_id) VALUES(?,?)", (student_id, class_id))
         conn.commit()
         flash("Student linked to the selected teacher. The class assignment is saved.", "success")
