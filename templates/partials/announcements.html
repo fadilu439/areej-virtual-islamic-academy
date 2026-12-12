@@ -1,0 +1,23 @@
+{% if current_user.role in ['admin','staff'] %}
+<section class="panel announcement-compose">
+  <div class="panel-head"><div><small>ACADEMY-WIDE COMMUNICATION</small><h2>Publish an Announcement</h2><p class="muted">Only Admin and Staff can publish notices. All portal users can read them.</p></div></div>
+  <form class="course-form" method="post" action="{{ url_for('manage_announcement') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="create">
+    <label>Announcement title</label><input name="title" maxlength="160" required placeholder="e.g. Updated examination timetable">
+    <label>Announcement message</label><textarea name="body" rows="3" maxlength="5000" required placeholder="Write an important notice for the academy community..."></textarea>
+    <button class="btn primary" type="submit">Publish to Everyone</button>
+  </form>
+</section>
+{% endif %}
+{% if announcements %}
+<section class="panel academy-announcements">
+  <div class="panel-head"><div><small>IMPORTANT UPDATES</small><h2>Academy Announcements</h2></div><span class="pill">{{ announcements|length }} latest</span></div>
+  <div class="announcement-list">
+    {% for item in announcements %}
+    <article class="announcement-item"><div><h3>{{ item.title }}</h3><p>{{ item.body }}</p><small class="muted">{{ item.created_at }}</small></div>
+      {% if current_user.role in ['admin','staff'] %}<details class="portal-details action-menu"><summary aria-label="Announcement actions">⋮</summary><div class="action-menu-content"><form method="post" action="{{ url_for('manage_announcement') }}" onsubmit="return confirm('Remove this announcement for all users?')"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="delete"><input type="hidden" name="announcement_id" value="{{ item.id }}"><button class="btn small" type="submit">Delete announcement</button></form></div></details>{% endif %}
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}

@@ -12,6 +12,7 @@ from storage_backend import save_upload, read_upload
 from pathlib import Path
 from functools import wraps
 from flask import Flask, render_template, request, redirect, url_for, session, flash, g, abort, send_from_directory, send_file
+from flask_compress import Compress
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
 
@@ -28,6 +29,8 @@ MESSAGE_FOLDER.mkdir(parents=True, exist_ok=True)
 PROFILE_FOLDER.mkdir(parents=True, exist_ok=True)
 MATERIAL_FOLDER.mkdir(parents=True, exist_ok=True)
 app = Flask(__name__)
+Compress(app)
+app.config.update(COMPRESS_MIN_SIZE=500, COMPRESS_LEVEL=6)
 
 @app.route("/service-worker.js")
 def service_worker():
@@ -142,20 +145,62 @@ def save_validated_upload(upload, folder, allowed_extensions):
         category = "messages"
     return save_upload(upload, category, folder, stored_name)
 
+_POSTGRES_POOL = None
+_POSTGRES_POOL_URL = None
+
+
+def postgres_pool(database_url):
+    """Reuse PostgreSQL connections across requests to avoid repeated TLS setup."""
+    global _POSTGRES_POOL, _POSTGRES_POOL_URL
+    if _POSTGRES_POOL is None:
+        from psycopg.rows import dict_row
+        from psycopg_pool import ConnectionPool
+        _POSTGRES_POOL = ConnectionPool(
+            conninfo=database_url,
+            min_size=1,
+            max_size=2,
+            timeout=8,
+            kwargs={
+                "row_factory": dict_row,
+                "connect_timeout": 10,
+                "application_name": "areej-academy",
+                "options": "-c search_path=areej_app,public",
+            },
+        )
+        _POSTGRES_POOL_URL = database_url
+    elif _POSTGRES_POOL_URL != database_url:
+        raise RuntimeError("AREEJ_DATABASE_URL changed after the PostgreSQL pool was initialized.")
+    return _POSTGRES_POOL
+
+
 def db():
     if "db" not in g:
         database_url = os.environ.get("AREEJ_DATABASE_URL", "").strip()
         if database_url:
-            g.db = PostgresCompatConnection.connect(database_url)
+            pool_context = postgres_pool(database_url).connection()
+            connection = pool_context.__enter__()
+            g.db_pool_context = pool_context
+            g.db = PostgresCompatConnection(connection)
         else:
             g.db = sqlite3.connect(DB_PATH)
             g.db.row_factory = sqlite3.Row
     return g.db
 
+
 @app.teardown_appcontext
 def close_db(error=None):
+    pool_context = g.pop("db_pool_context", None)
+    if pool_context is not None:
+        if error is not None:
+            pool_context.__exit__(type(error), error, error.__traceback__)
+        else:
+            pool_context.__exit__(None, None, None)
+        g.pop("db", None)
+        return
     conn = g.pop("db", None)
-    if conn: conn.close()
+    if conn:
+        conn.close()
+
 
 def init_db():
     database_url = os.environ.get("AREEJ_DATABASE_URL", "").strip()
@@ -446,9 +491,12 @@ def context_user():
         profile = conn.execute("SELECT profile_picture FROM users WHERE id=?", (session["user_id"],)).fetchone()
         if not preferences["message_notifications"]:
             unread_count = 0
-        announcements = conn.execute(
-            "SELECT id,title,body,created_at FROM announcements WHERE audience='all' ORDER BY id DESC LIMIT 8"
-        ).fetchall()
+        if request.endpoint in {"admin_dashboard", "staff_dashboard", "student_dashboard", "parent_dashboard"}:
+            announcements = conn.execute(
+                "SELECT id,title,body,created_at FROM announcements WHERE audience='all' ORDER BY id DESC LIMIT 8"
+            ).fetchall()
+        else:
+            announcements = []
     else:
         announcements = []
     return {
