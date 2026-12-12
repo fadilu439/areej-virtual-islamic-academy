@@ -998,7 +998,8 @@ def test_login_page_is_not_cacheable_and_varies_by_session_cookie(client):
     response = client.get("/login")
     assert "no-store" in response.headers["Cache-Control"]
     assert "private" in response.headers["Cache-Control"]
-    assert response.headers["Vary"] == "Cookie"
+    vary_headers = {value.strip().lower() for value in response.headers["Vary"].split(",")}
+    assert "cookie" in vary_headers
 
 
 def test_login_page_refreshes_when_restored_from_back_forward_cache(client):
