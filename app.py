@@ -12,6 +12,7 @@ from storage_backend import save_upload, read_upload
 from pathlib import Path
 from functools import wraps
 from flask import Flask, render_template, request, redirect, url_for, session, flash, g, abort, send_from_directory, send_file
+from flask_compress import Compress
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
 
@@ -28,6 +29,8 @@ MESSAGE_FOLDER.mkdir(parents=True, exist_ok=True)
 PROFILE_FOLDER.mkdir(parents=True, exist_ok=True)
 MATERIAL_FOLDER.mkdir(parents=True, exist_ok=True)
 app = Flask(__name__)
+Compress(app)
+app.config.update(COMPRESS_MIN_SIZE=500, COMPRESS_LEVEL=6)
 
 @app.route("/service-worker.js")
 def service_worker():
@@ -488,9 +491,12 @@ def context_user():
         profile = conn.execute("SELECT profile_picture FROM users WHERE id=?", (session["user_id"],)).fetchone()
         if not preferences["message_notifications"]:
             unread_count = 0
-        announcements = conn.execute(
-            "SELECT id,title,body,created_at FROM announcements WHERE audience='all' ORDER BY id DESC LIMIT 8"
-        ).fetchall()
+        if request.endpoint in {"admin_dashboard", "staff_dashboard", "student_dashboard", "parent_dashboard"}:
+            announcements = conn.execute(
+                "SELECT id,title,body,created_at FROM announcements WHERE audience='all' ORDER BY id DESC LIMIT 8"
+            ).fetchall()
+        else:
+            announcements = []
     else:
         announcements = []
     return {
