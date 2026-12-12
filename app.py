@@ -142,20 +142,62 @@ def save_validated_upload(upload, folder, allowed_extensions):
         category = "messages"
     return save_upload(upload, category, folder, stored_name)
 
+_POSTGRES_POOL = None
+_POSTGRES_POOL_URL = None
+
+
+def postgres_pool(database_url):
+    """Reuse PostgreSQL connections across requests to avoid repeated TLS setup."""
+    global _POSTGRES_POOL, _POSTGRES_POOL_URL
+    if _POSTGRES_POOL is None:
+        from psycopg.rows import dict_row
+        from psycopg_pool import ConnectionPool
+        _POSTGRES_POOL = ConnectionPool(
+            conninfo=database_url,
+            min_size=1,
+            max_size=2,
+            timeout=8,
+            kwargs={
+                "row_factory": dict_row,
+                "connect_timeout": 10,
+                "application_name": "areej-academy",
+                "options": "-c search_path=areej_app,public",
+            },
+        )
+        _POSTGRES_POOL_URL = database_url
+    elif _POSTGRES_POOL_URL != database_url:
+        raise RuntimeError("AREEJ_DATABASE_URL changed after the PostgreSQL pool was initialized.")
+    return _POSTGRES_POOL
+
+
 def db():
     if "db" not in g:
         database_url = os.environ.get("AREEJ_DATABASE_URL", "").strip()
         if database_url:
-            g.db = PostgresCompatConnection.connect(database_url)
+            pool_context = postgres_pool(database_url).connection()
+            connection = pool_context.__enter__()
+            g.db_pool_context = pool_context
+            g.db = PostgresCompatConnection(connection)
         else:
             g.db = sqlite3.connect(DB_PATH)
             g.db.row_factory = sqlite3.Row
     return g.db
 
+
 @app.teardown_appcontext
 def close_db(error=None):
+    pool_context = g.pop("db_pool_context", None)
+    if pool_context is not None:
+        if error is not None:
+            pool_context.__exit__(type(error), error, error.__traceback__)
+        else:
+            pool_context.__exit__(None, None, None)
+        g.pop("db", None)
+        return
     conn = g.pop("db", None)
-    if conn: conn.close()
+    if conn:
+        conn.close()
+
 
 def init_db():
     database_url = os.environ.get("AREEJ_DATABASE_URL", "").strip()
